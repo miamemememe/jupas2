@@ -1,4 +1,4 @@
-export const LANG_STORAGE_KEY = 'rp_lang'
+export const LANG_STORAGE_KEY = 'rp_locale'
 
 export const LANG_OPTIONS = [
   { code: 'zh-CN', label: '简' },
@@ -106,8 +106,8 @@ export const MESSAGES = {
     aiAdviceBtn: 'AI 追分建议',
     collapseDetail: '收起详解 ▲',
     expandDetail: '展开算式详解 ▼',
-    collapseFormula: '收起算式 ▲',
-    expandFormula: '算式透视 ▼',
+    collapseFormula: '收起详情 ▲',
+    expandFormula: '计分详情 ▼',
     sortModeLabel: '排序方案：',
     clearDiscipline: '清除领域筛选',
     medianShort: '中位',
@@ -181,9 +181,9 @@ export const MESSAGES = {
     colScoreMed: '总分 / 中位数',
     colSelectivity: '门槛率',
     colStatus: '状态',
-    colFormulaShort: '算式',
+    colFormulaShort: '详情',
     collapseShort: '收起 ▲',
-    expandShort: '算式 ▼',
+    expandShort: '详情 ▼',
     pendingConfig: '待配置',
     clickOpenInputTip: '点击打开成绩与偏好推拉框',
     removeSubjectTip: '移除该科目'
@@ -242,8 +242,8 @@ export const MESSAGES = {
     aiAdviceBtn: 'AI 追分建議',
     collapseDetail: '收起詳解 ▲',
     expandDetail: '展開算式詳解 ▼',
-    collapseFormula: '收起算式 ▲',
-    expandFormula: '算式透視 ▼',
+    collapseFormula: '收起詳情 ▲',
+    expandFormula: '計分詳情 ▼',
     sortModeLabel: '排序方案：',
     clearDiscipline: '清除領域篩選',
     medianShort: '中位',
@@ -317,9 +317,9 @@ export const MESSAGES = {
     colScoreMed: '總分 / 中位數',
     colSelectivity: '門檻率',
     colStatus: '狀態',
-    colFormulaShort: '算式',
+    colFormulaShort: '詳情',
     collapseShort: '收起 ▲',
-    expandShort: '算式 ▼',
+    expandShort: '詳情 ▼',
     pendingConfig: '待配置',
     clickOpenInputTip: '點擊打開成績與偏好推拉框',
     removeSubjectTip: '移除該科目'
@@ -378,8 +378,8 @@ export const MESSAGES = {
     aiAdviceBtn: 'AI Advice',
     collapseDetail: 'Hide Details ▲',
     expandDetail: 'Show Formula Details ▼',
-    collapseFormula: 'Hide Formula ▲',
-    expandFormula: 'Formula Breakdown ▼',
+    collapseFormula: 'Hide Details ▲',
+    expandFormula: 'Score Details ▼',
     sortModeLabel: 'Ranking Mode:',
     clearDiscipline: 'Clear Discipline Filter',
     medianShort: 'Median',
@@ -455,7 +455,7 @@ export const MESSAGES = {
     colStatus: 'Status',
     colFormulaShort: 'Breakdown',
     collapseShort: 'Hide ▲',
-    expandShort: 'Formula ▼',
+    expandShort: 'Details ▼',
     pendingConfig: 'N/A',
     clickOpenInputTip: 'Click to open grades & preferences drawer',
     removeSubjectTip: 'Remove subject'

@@ -42,6 +42,8 @@ INSERT INTO jupas_calculation_methods (calculation_method_id, name) VALUES
   (37, 'E+Best3')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
+DELETE FROM jupas_calculation_methods WHERE calculation_method_id > 37;
+
 -- DSE Grade Conversion Scales (8.5-point: HKU, CUHK, HKUST, PolyU, CityU; 7-point: HKBU, LU, EdUHK, HKMU)
 INSERT INTO university_grade_scales (institution, jupas_code, dse_grade, converted_score) VALUES
   ('HKU','','5**',8.50),('HKU','','5*',7.00),('HKU','','5',5.50),('HKU','','4',4.00),('HKU','','3',3.00),('HKU','','2',2.00),('HKU','','1',1.00),('HKU','','U',0.00),

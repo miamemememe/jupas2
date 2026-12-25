@@ -412,7 +412,6 @@
               <strong class="code-tag">{{ item.jupasCode }}</strong>
               <span class="uni-tag">{{ item.institution }}</span>
               <span>{{ progName(item) }}</span>
-              <span class="muted">（{{ lz(item.calculationMethodName) }}）</span>
               <span v-if="item.professionalBoostApplied" class="badge orange-soft">{{ t('proBoostTag') }}</span>
             </div>
             <div class="prog-right">
@@ -959,6 +958,7 @@ import { LANG_STORAGE_KEY, LANG_OPTIONS, MESSAGES, SUBJECT_NAMES, PRIORITY_LABEL
 // =========================================================================
 // 多语言切换（繁體 zh-HK / 简体 zh-CN / English en）
 // =========================================================================
+try { localStorage.removeItem('rp_lang') } catch {}
 const savedLang = localStorage.getItem(LANG_STORAGE_KEY)
 const lang = ref(['zh-HK', 'zh-CN', 'en'].includes(savedLang) ? savedLang : 'zh-HK')
 function setLang(code) {
@@ -1476,7 +1476,7 @@ function formatRoleZh(role) {
 }
 
 function formatStatusZh(status) {
-  const keyMap = { safe: 'statusSafe', borderline: 'statusBorderline', reach: 'statusReach', ineligible: 'statusIneligible', unknown: 'statusUnknown' }
+  const keyMap = { safe: 'statusSafe', borderline: 'statusBorderline', below_target: 'statusReach', reach: 'statusReach', ineligible: 'statusIneligible', threshold_not_configured: 'statusUnknown', pending_config: 'statusUnknown', unknown: 'statusUnknown' }
   return keyMap[status] ? t(keyMap[status]) : (status || '-')
 }
 
@@ -3010,7 +3010,7 @@ onMounted(bootstrapApp)
 .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .nav-tab { background: transparent; border: none; border-radius: 8px; padding: 7px 13px; font-size: 13.5px; font-weight: 600; color: #475569; cursor: pointer; transition: all 0.15s; }
 .nav-tab:hover { background: #f1f5f9; color: #0f172a; }
-.nav-tab.active { background: #0f172a; color: #fff; }
+.nav-tab.active { background: #e0f2fe; color: #0369a1; box-shadow: inset 0 0 0 1px #bae6fd; }
 .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; display: inline-block; }
 .status-dot.busy { background: #f59e0b; animation: pulse 1s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -3047,6 +3047,6 @@ onMounted(bootstrapApp)
 .lang-switch { display: inline-flex; align-items: center; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2px; gap: 2px; }
 .lang-btn { border: none; background: transparent; color: #475569; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; cursor: pointer; transition: all 0.15s; }
 .lang-btn:hover { color: #0f172a; }
-.lang-btn.active { background: #0f172a; color: #fff; }
+.lang-btn.active { background: #fff; color: #0284c7; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
 </style>
 

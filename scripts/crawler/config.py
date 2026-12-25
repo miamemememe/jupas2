@@ -50,7 +50,7 @@ INSTITUTION_SCALE = {
     "SSSDP": SCALE_70,
 }
 
-# 現有 41 種計分方法 ID 對照表（與 JupasRuleEngineService.java 完全一致）
+# 37 種計分方法 ID 對照表（與 JupasRuleEngineService.java 一致）
 CALCULATION_METHODS = {
     1:  "Best 5",
     2:  "Best 6",
@@ -89,10 +89,6 @@ CALCULATION_METHODS = {
     35: "E+M+4S",
     36: "E+M+X(S)+3S",
     37: "E+Best3",
-    38: "4C+2X",
-    39: "E+4Science",
-    40: "C+E+3Science",
-    41: "Bio/Chem+Best5",
 }
 
 STANDARD_SUBJECT_COLS = [

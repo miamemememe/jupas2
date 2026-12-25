@@ -1,8 +1,8 @@
 """
 Step 3: 透過 Agnes API Hub（OpenAI 相容介面）批量將官方文字轉為結構化 JSON：
-  - 映射至現有 41 種 calculationMethodId
+  - 映射至 37 種 calculationMethodId（1..37）
   - 抽出各科權重（含 extra_weights_json）
-  - 依據現有 182 門課的 Few-Shot 範本自動推導六型人格標籤（W/S/C/I/R/E）
+  - 依據現有課程 Few-Shot 範本自動推導六型人格標籤（W/S/C/I/R/E）
 """
 import argparse
 import json
@@ -56,7 +56,7 @@ def build_prompt(rec: dict, few_shot: str) -> str:
 - 中文名: {rec.get('nameZh', '')}
 - 英文名: {rec.get('nameEn', '')}
 
-【可選的 41 種計分方法 calculationMethodId】
+【可選的 37 種計分方法 calculationMethodId（1..37）】
 {METHODS_TEXT}
 
 【現有庫六型人格標註風格參考（0=否, 1=是）】

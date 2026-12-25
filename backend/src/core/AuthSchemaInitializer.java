@@ -7,10 +7,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * 启动期表结构自检：确保 users、user_sessions、user_saved_profiles、
- * rate_limit_windows、jupas_programmes_draft 表及 api_clients.role 字段存在。
- */
 @Component
 public class AuthSchemaInitializer implements ApplicationRunner {
 
@@ -126,6 +122,12 @@ public class AuthSchemaInitializer implements ApplicationRunner {
                         "student", "student@rightpick.local", PasswordUtil.hashPassword("Student@2026")
                 );
             }
+
+            jdbcTemplate.update("UPDATE jupas_programmes SET calculation_method_id = 2 WHERE jupas_code = 'JS6107' AND calculation_method_id > 37");
+            jdbcTemplate.update("UPDATE jupas_weights SET calculation_method_id = 2 WHERE jupas_code = 'JS6107' AND calculation_method_id > 37");
+            jdbcTemplate.update("UPDATE jupas_programmes SET calculation_method_id = 1 WHERE calculation_method_id > 37");
+            jdbcTemplate.update("UPDATE jupas_weights SET calculation_method_id = 1 WHERE calculation_method_id > 37");
+            jdbcTemplate.update("DELETE FROM jupas_calculation_methods WHERE calculation_method_id > 37");
         } catch (Exception e) {
             log.warn("AuthSchemaInitializer skipped or encountered error: {}", e.getMessage());
         }
