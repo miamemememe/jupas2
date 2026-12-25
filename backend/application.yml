@@ -1,0 +1,95 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/rightpick_jupas?useSSL=false&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+
+jupas:
+  business:
+    weight-before-best-n: true
+    hkust-6th-bonus-ratio: 0.05
+    polyu-6th-bonus-weighted: true
+    safe-delta-from-median: 0.0
+    borderline-delta-from-lq: 1.0
+    api-key-auth-enabled: ${API_KEY_AUTH_ENABLED:true}
+    rate-limit-store: ${RATE_LIMIT_STORE:memory}
+    session-ttl-hours: ${SESSION_TTL_HOURS:168}
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+    trusted-proxies:
+      - 127.0.0.1
+      - "::1"
+      - "0:0:0:0:0:0:0:1"
+    rag-endpoint: ""
+    rag-api-key: ""
+    llm-base-url: "${LLM_BASE_URL:https://apihub.agnes-ai.com/v1}"
+    llm-api-key: "${LLM_API_KEY:sk-6ESdrpOlA90MtHm596savZPyy0AEl9l4JYbbxEaAeY4WiY}"
+    llm-model-name: "${LLM_MODEL_NAME:agnes-2.5-flash}"
+    llm-api-keys: []
+    science-subjects:
+      - BIO
+      - CHEM
+      - PHY
+      - IS
+      - CS_PHY_CHEM
+      - CS_CHEM_BIO
+      - CS_PHY_BIO
+    category-a-subjects:
+      - CHI
+      - ENG
+      - MATH_CP
+      - MATH_M1
+      - MATH_M2
+      - CLIT
+      - LITENG
+      - CHIST
+      - ECON
+      - ERS
+      - GEOG
+      - HIST
+      - THS
+      - BIO
+      - CHEM
+      - PHY
+      - BAFS
+      - DAT
+      - HMSC
+      - ICT
+      - TL
+      - VA
+      - MUSIC
+      - PE
+    professional-programme-keywords:
+      - medicine
+      - 醫學
+      - law
+      - 法學
+      - physiotherapy
+      - 物理治療
+      - radiography
+      - 放射
+      - nursing
+      - 護理
+      - education
+      - 教育
+      - engineering
+      - 工程
+      - computer
+      - programming
+      - 計算
+      - 牙醫
+      - 藥劑
+      - 醫療化驗
+    designated-subjects-by-code:
+      JS4725: [BIO, CHEM]
+      JS5101: [BIO, CHEM, PHY, MATH_M1, MATH_M2]
+      JS5312: [CHEM, ECON, PHY, MATH_M1, MATH_M2]
+      JS5332: [CHEM, ECON, PHY, MATH_M1, MATH_M2]
