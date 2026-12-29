@@ -3,7 +3,6 @@ package jupas.core;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jupas.data.ProgrammeProfile;
-import jupas.data.ProgrammeProfileRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -22,11 +21,11 @@ public class ProfileMatchService {
             int sampleSize
     ) {}
 
-    private final ProgrammeProfileRepository profileRepo;
+    private final JupasDataCacheService cacheService;
     private final ObjectMapper objectMapper;
 
-    public ProfileMatchService(ProgrammeProfileRepository profileRepo, ObjectMapper objectMapper) {
-        this.profileRepo = profileRepo;
+    public ProfileMatchService(JupasDataCacheService cacheService, ObjectMapper objectMapper) {
+        this.cacheService = cacheService;
         this.objectMapper = objectMapper;
     }
 
@@ -34,7 +33,7 @@ public class ProfileMatchService {
         if (jupasCode == null || expectedAttributes == null || expectedAttributes.isEmpty()) {
             return new MatchResult(Map.of(), null, 0);
         }
-        Optional<ProgrammeProfile> opt = profileRepo.findById(jupasCode.toUpperCase(Locale.ROOT));
+        Optional<ProgrammeProfile> opt = cacheService.getProfile(jupasCode);
         if (opt.isEmpty() || opt.get().getAttributesJson() == null) {
             return new MatchResult(Map.of(), null, 0);
         }

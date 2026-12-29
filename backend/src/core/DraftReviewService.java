@@ -34,17 +34,20 @@ public class DraftReviewService {
     private final ProgrammeRepository programmeRepo;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    private final JupasDataCacheService cacheService;
 
     public DraftReviewService(
             ProgrammeDraftRepository draftRepo,
             ProgrammeRepository programmeRepo,
             JdbcTemplate jdbcTemplate,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            JupasDataCacheService cacheService
     ) {
         this.draftRepo = draftRepo;
         this.programmeRepo = programmeRepo;
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        this.cacheService = cacheService;
     }
 
     @Transactional
@@ -187,6 +190,7 @@ public class DraftReviewService {
             }
         }
 
+        cacheService.invalidate();
         return updated;
     }
 

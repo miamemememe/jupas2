@@ -18,6 +18,7 @@ import jupas.data.QuestionnaireResponseRepository;
 import jupas.core.DynamicWeightingService;
 import jupas.core.AiAdviceService;
 import jupas.core.DraftReviewService;
+import jupas.core.JupasDataCacheService;
 import jupas.core.JupasRuleEngineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,6 +51,7 @@ public class JupasController {
     private final JupasBusinessConfig config;
     private final DraftReviewService draftReviewService;
     private final ObjectMapper objectMapper;
+    private final JupasDataCacheService cacheService;
 
     public JupasController(
             JupasRuleEngineService engineService,
@@ -63,7 +65,8 @@ public class JupasController {
             AiAdviceService aiAdviceService,
             JupasBusinessConfig config,
             DraftReviewService draftReviewService,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            JupasDataCacheService cacheService
     ) {
         this.engineService = engineService;
         this.weightingService = weightingService;
@@ -77,6 +80,7 @@ public class JupasController {
         this.config = config;
         this.draftReviewService = draftReviewService;
         this.objectMapper = objectMapper;
+        this.cacheService = cacheService;
     }
 
     // =========================================================================
@@ -426,6 +430,7 @@ public class JupasController {
             profileRepo.save(entity);
             count++;
         }
+        cacheService.invalidate();
         return ApiResponse.ok(Map.of("upsertedCount", count));
     }
 

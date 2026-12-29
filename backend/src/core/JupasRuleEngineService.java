@@ -138,6 +138,7 @@ public class JupasRuleEngineService {
     private final DynamicWeightingService weightingService;
     private final AiAdviceService aiAdviceService;
     private final ProfileMatchService profileMatchService;
+    private final JupasDataCacheService cacheService;
 
     public JupasRuleEngineService(
             ProgrammeRepository programmeRepo,
@@ -147,7 +148,8 @@ public class JupasRuleEngineService {
             JupasBusinessConfig config,
             DynamicWeightingService weightingService,
             AiAdviceService aiAdviceService,
-            ProfileMatchService profileMatchService
+            ProfileMatchService profileMatchService,
+            JupasDataCacheService cacheService
     ) {
         this.programmeRepo = programmeRepo;
         this.weightRepo = weightRepo;
@@ -157,6 +159,7 @@ public class JupasRuleEngineService {
         this.weightingService = weightingService;
         this.aiAdviceService = aiAdviceService;
         this.profileMatchService = profileMatchService;
+        this.cacheService = cacheService;
     }
 
     public Map<String, Double> loadGradeScale(String institution) {
@@ -164,26 +167,7 @@ public class JupasRuleEngineService {
     }
 
     public Map<String, Double> loadGradeScale(String institution, String jupasCode) {
-        String code = (jupasCode == null) ? "" : jupasCode;
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT dse_grade, converted_score FROM university_grade_scales WHERE institution = ? AND jupas_code = ?",
-                institution, code
-        );
-        if (rows.isEmpty() && !code.isEmpty()) {
-            rows = jdbcTemplate.queryForList(
-                    "SELECT dse_grade, converted_score FROM university_grade_scales WHERE institution = ? AND jupas_code = ''",
-                    institution
-            );
-        }
-        Map<String, Double> map = new HashMap<>();
-        for (Map<String, Object> r : rows) {
-            Object gradeObj = r.get("dse_grade");
-            Object scoreObj = r.get("converted_score");
-            if (gradeObj != null && scoreObj instanceof Number n) {
-                map.put(gradeObj.toString(), n.doubleValue());
-            }
-        }
-        return map;
+        return cacheService.getGradeScale(institution, jupasCode);
     }
 
     public String adjustGrade(String grade, int delta) {
@@ -382,15 +366,14 @@ public class JupasRuleEngineService {
 
     public ProgrammeEvalDto evaluateProgramme(StudentScoresRequest input, Programme prog) {
         List<String> notes = new ArrayList<>();
-        String methodName = methodRepo.findById(prog.getCalculationMethodId())
-                .map(CalculationMethod::getName)
+        String methodName = cacheService.getMethodName(prog.getCalculationMethodId())
                 .orElseGet(() -> {
                     RuleSpec s = RULE_REGISTRY.get(prog.getCalculationMethodId());
                     return s != null ? s.name() : "Method#" + prog.getCalculationMethodId();
                 });
 
         // 1. 通用基本入学门槛检查（八大/都大标准 332A22 或 332A33：中3、英3、数2、至少2科选修达标）
-        ProgrammeWeight weightEntity = weightRepo.findByJupasCode(prog.getJupasCode()).orElse(null);
+        ProgrammeWeight weightEntity = cacheService.getWeight(prog.getJupasCode()).orElse(null);
         Boolean eligible = checkBasicEntranceEligibility(prog.getInstitution(), input.grades(), notes);
         if (weightEntity != null && !checkWeightMinRequirements(weightEntity, input.grades(), notes)) {
             eligible = false;
@@ -544,7 +527,7 @@ public class JupasRuleEngineService {
         if (req.targetJupasCodes() == null || req.targetJupasCodes().isEmpty()) {
             return Map.of("count", 0, "results", List.of(), "disclaimer", DISCLAIMER);
         }
-        List<Programme> targets = programmeRepo.findByJupasCodeIn(req.targetJupasCodes());
+        List<Programme> targets = cacheService.getProgrammesByCodes(req.targetJupasCodes());
         List<ProgrammeEvalDto> results = targets.stream().map(p -> evaluateProgramme(req, p)).toList();
         return Map.of("count", results.size(), "results", results, "disclaimer", DISCLAIMER);
     }
@@ -570,7 +553,7 @@ public class JupasRuleEngineService {
                 base.workPriorityRanks(), base.expectedAttributes(), base.targetJupasCodes(), false
         );
 
-        List<Programme> allProgs = programmeRepo.findAll();
+        List<Programme> allProgs = cacheService.getAllProgrammes();
         List<String> newlyEligibleCodes = new ArrayList<>();
         List<String> lostEligibleCodes = new ArrayList<>();
         List<String> upgradedToSafeCodes = new ArrayList<>();
@@ -806,7 +789,7 @@ public class JupasRuleEngineService {
 
     public Map<String, Object> top20(StudentScoresRequest req, String sortMode) {
         String mode = (sortMode == null || sortMode.isBlank()) ? "best_fit" : sortMode.toLowerCase(Locale.ROOT);
-        List<ProgrammeEvalDto> evaluated = programmeRepo.findAll().stream()
+        List<ProgrammeEvalDto> evaluated = cacheService.getAllProgrammes().stream()
                 .map(p -> evaluateProgramme(req, p))
                 .filter(e -> Boolean.TRUE.equals(e.eligible()))
                 .filter(e -> e.weightedTotal() != null && e.median() != null && e.median() > 0 && e.selectivityPct() != null)
@@ -961,7 +944,7 @@ public class JupasRuleEngineService {
         double minRatio = (req.minScoreRatio() != null && req.minScoreRatio() > 0) ? req.minScoreRatio() : 0.85;
         String sort = (req.sortBy() == null || req.sortBy().isBlank()) ? "selectivity" : req.sortBy().toLowerCase(Locale.ROOT);
 
-        List<ProgrammeEvalDto> list = programmeRepo.findAll().stream()
+        List<ProgrammeEvalDto> list = cacheService.getAllProgrammes().stream()
                 .filter(p -> req.institution() == null || req.institution().isBlank() || req.institution().equalsIgnoreCase(p.getInstitution()))
                 .filter(p -> req.categoryId() == null || req.categoryId().equals(p.getCategoryId()))
                 .filter(p -> req.disciplineType() == null || req.disciplineType().isBlank() || req.disciplineType().equalsIgnoreCase(p.getDisciplineType()))

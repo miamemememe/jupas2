@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jupas.api.JupasDtos.ApiResponse;
+import jupas.core.JupasDataCacheService;
 import jupas.data.CalculationMethod;
 import jupas.data.CalculationMethodRepository;
 import jupas.data.Programme;
@@ -34,15 +35,18 @@ public class AdminProgrammeController {
     private final ProgrammeRepository programmeRepo;
     private final CalculationMethodRepository methodRepo;
     private final JdbcTemplate jdbcTemplate;
+    private final JupasDataCacheService cacheService;
 
     public AdminProgrammeController(
             ProgrammeRepository programmeRepo,
             CalculationMethodRepository methodRepo,
-            JdbcTemplate jdbcTemplate
+            JdbcTemplate jdbcTemplate,
+            JupasDataCacheService cacheService
     ) {
         this.programmeRepo = programmeRepo;
         this.methodRepo = methodRepo;
         this.jdbcTemplate = jdbcTemplate;
+        this.cacheService = cacheService;
     }
 
     public record ProgrammeUpsertRequest(
@@ -259,6 +263,7 @@ public class AdminProgrammeController {
                 }
             }
         }
+        cacheService.invalidate();
         return isNew;
     }
 
