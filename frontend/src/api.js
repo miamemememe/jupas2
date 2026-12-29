@@ -4,8 +4,8 @@ const TOKEN_KEY = 'rp_auth_token'
 const DEFAULT_API_KEY = import.meta.env.VITE_API_KEY || 'rp-client-dev-key-2026'
 
 const api = axios.create({
-  baseURL: '/v1',
-  timeout: 30000
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/v1',
+  timeout: 65000
 })
 
 // 自动附带前端 API Key 与登录态 Bearer Token
@@ -54,14 +54,14 @@ export const jupasApi = {
   top20: (payload, sortMode = 'best_fit') =>
     api.post('/jupas/top20', payload, { params: { sortMode } }).then(unwrap),
   eligible: (payload) => api.post('/jupas/eligible', payload).then(unwrap),
-  aiChat: (payload) => api.post('/jupas/ai-chat', payload, { timeout: 60000 }).then(unwrap),
+  aiChat: (payload) => api.post('/jupas/ai-chat', payload, { timeout: 65000 }).then(unwrap),
   submitQuestionnaire: (payload) => api.post('/jupas/questionnaire', payload).then(unwrap)
 }
 
 export const adminApi = {
   listAdminProgrammes: (params) => api.get('/admin/programmes', { params }).then(unwrap),
   upsertAdminProgramme: (jupasCode, payload) => api.put(`/admin/programmes/${encodeURIComponent(jupasCode)}`, payload).then(unwrap),
-  bulkUpsertAdminProgrammes: (items) => api.post('/admin/programmes/bulk-upsert', items, { timeout: 60000 }).then(unwrap),
+  bulkUpsertAdminProgrammes: (items) => api.post('/admin/programmes/bulk-upsert', items, { timeout: 65000 }).then(unwrap),
   listDrafts: (status = 'DRAFT') => api.get('/admin/drafts', { params: { status } }).then(unwrap),
   createDraft: (payload) => api.post('/admin/drafts', payload).then(unwrap),
   reviewDraft: (draftId, payload) => api.post(`/admin/drafts/${draftId}/review`, payload).then(unwrap),
