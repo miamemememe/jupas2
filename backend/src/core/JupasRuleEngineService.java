@@ -678,8 +678,60 @@ public class JupasRuleEngineService {
                 }
             }
         }
-        if (matchedCount == 0) return null;
-        return round4(matchedSum / matchedCount);
+        if (matchedCount > 0) {
+            return round4(matchedSum / matchedCount);
+        }
+
+        // 若資料庫中該課程尚未人工標記 W/S/C/I/R/E 標籤（全為 0 或 NULL），依學科領域與課程名稱推斷預設人格組合
+        List<String> inferred = inferDefaultTraits(prog);
+        double fbSum = 0.0;
+        int fbCount = 0;
+        for (String key : inferred) {
+            Double s = scores.get(key);
+            if (s != null) {
+                fbSum += Math.max(0.0, Math.min(100.0, s));
+                fbCount++;
+            }
+        }
+        if (fbCount == 0) {
+            for (Double s : scores.values()) {
+                if (s != null) {
+                    fbSum += Math.max(0.0, Math.min(100.0, s));
+                    fbCount++;
+                }
+            }
+        }
+        return fbCount == 0 ? null : round4(fbSum / fbCount);
+    }
+
+    private List<String> inferDefaultTraits(Programme prog) {
+        String text = ((prog.getDisciplineType() == null ? "" : prog.getDisciplineType()) + " "
+                + (prog.getNameZh() == null ? "" : prog.getNameZh()) + " "
+                + (prog.getNameEn() == null ? "" : prog.getNameEn())).toLowerCase(Locale.ROOT);
+        if (text.contains("med") || text.contains("nurs") || text.contains("pharm") || text.contains("health") || text.contains("biomed")
+                || text.contains("醫") || text.contains("医") || text.contains("藥") || text.contains("药") || text.contains("護") || text.contains("护")) {
+            return List.of("I", "S");
+        }
+        if (text.contains("eng") || text.contains("comput") || text.contains("data") || text.contains("science") || text.contains("math") || text.contains("tech") || text.contains("ai")
+                || text.contains("工程") || text.contains("電腦") || text.contains("計算") || text.contains("數據") || text.contains("理學") || text.contains("科技")) {
+            return List.of("I", "R");
+        }
+        if (text.contains("bus") || text.contains("fin") || text.contains("econ") || text.contains("account") || text.contains("manage") || text.contains("market")
+                || text.contains("商") || text.contains("金融") || text.contains("經濟") || text.contains("會計") || text.contains("管理")) {
+            return List.of("E", "W");
+        }
+        if (text.contains("law") || text.contains("legal") || text.contains("法學") || text.contains("法律")) {
+            return List.of("E", "I");
+        }
+        if (text.contains("edu") || text.contains("social") || text.contains("psych") || text.contains("counsel")
+                || text.contains("教育") || text.contains("社工") || text.contains("社會") || text.contains("心理")) {
+            return List.of("S", "C");
+        }
+        if (text.contains("art") || text.contains("design") || text.contains("media") || text.contains("arch") || text.contains("music") || text.contains("film")
+                || text.contains("藝術") || text.contains("設計") || text.contains("傳理") || text.contains("建築") || text.contains("媒體") || text.contains("文")) {
+            return List.of("C", "S");
+        }
+        return List.of("W", "S", "C", "I", "R", "E");
     }
 
     private Double computeNormalizedDseFit(Double weightedTotal, Double median, Double lq) {

@@ -2305,6 +2305,13 @@ async function loadEligible() {
       sortBy: sortBy.value
     })
     eligibleItems.value = res.items || []
+    if (detailCourse.value && detailCourse.value.jupasCode) {
+      const code = detailCourse.value.jupasCode
+      const refreshed = top20Results.value.find(x => x.jupasCode === code)
+        || gapResults.value.find(x => x.jupasCode === code)
+        || eligibleItems.value.find(x => x.jupasCode === code)
+      if (refreshed) detailCourse.value = refreshed
+    }
   } catch (err) {
     errorMsg.value = t('errEligibleFailed') + formatApiError(err)
   }
