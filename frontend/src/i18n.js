@@ -235,7 +235,7 @@ export const MESSAGES = {
     officialWebsiteLabel: '项目网站',
     officialVisitSite: '前往项目官网 ↗',
     errNeedSubject: '请先添加至少一门 DSE 科目成绩。',
-    errApiFailed: 'API 调用失败：',
+    errApiFailed: '加载失败：',
     errGapFailed: '意向分析失败：',
     errSimFailed: '模拟调用失败：',
     errEligibleFailed: '筛选合资格清单失败：',
@@ -245,9 +245,10 @@ export const MESSAGES = {
     errSaveProfileFailed: '保存组合失败：',
     errDeleteProfileFailed: '删除组合失败：',
     errAuthFailed: '认证失败',
-    errNetwork: '网络连接失败，请确认后端服务已启动（Render 免费版唤醒约需 1–2 分钟）。',
-    errTimeout: '请求超时，后端可能正在冷启动，请稍后重试。',
-    errBackendNotReady: '无法连接后端服务，请稍后重试。'
+    errNetwork: '服务连接中，请稍候片刻再试。',
+    errTimeout: '响应稍慢，请稍后再试。',
+    errBackendNotReady: '服务暂时繁忙，请稍后再试。',
+    errAiEmptyReply: '暂时无法生成回复，请稍后再试。'
   },
   'zh-HK': {
     navTop20: '推薦方案',
@@ -432,7 +433,7 @@ export const MESSAGES = {
     officialWebsiteLabel: '項目網站',
     officialVisitSite: '前往項目官網 ↗',
     errNeedSubject: '請先添加至少一門 DSE 科目成績。',
-    errApiFailed: 'API 調用失敗：',
+    errApiFailed: '載入失敗：',
     errGapFailed: '意向分析失敗：',
     errSimFailed: '模擬調用失敗：',
     errEligibleFailed: '篩選合資格清單失敗：',
@@ -442,9 +443,10 @@ export const MESSAGES = {
     errSaveProfileFailed: '儲存組合失敗：',
     errDeleteProfileFailed: '刪除組合失敗：',
     errAuthFailed: '認證失敗',
-    errNetwork: '網絡連接失敗，請確認後端服務已啟動（Render 免費版喚醒約需 1–2 分鐘）。',
-    errTimeout: '請求逾時，後端可能正在冷啟動，請稍後重試。',
-    errBackendNotReady: '無法連接後端服務，請稍後重試。'
+    errNetwork: '服務連接中，請稍候片刻再試。',
+    errTimeout: '響應稍慢，請稍後再試。',
+    errBackendNotReady: '服務暫時繁忙，請稍後再試。',
+    errAiEmptyReply: '暫時無法生成回覆，請稍後再試。'
   },
   en: {
     navTop20: 'Top 20 Plan',
@@ -629,7 +631,7 @@ export const MESSAGES = {
     officialWebsiteLabel: 'Programme Website',
     officialVisitSite: 'Visit Programme Site ↗',
     errNeedSubject: 'Please add at least one DSE subject grade first.',
-    errApiFailed: 'API request failed: ',
+    errApiFailed: 'Unable to load: ',
     errGapFailed: 'Gap analysis failed: ',
     errSimFailed: 'Simulation failed: ',
     errEligibleFailed: 'Failed to load eligible programmes: ',
@@ -639,9 +641,10 @@ export const MESSAGES = {
     errSaveProfileFailed: 'Failed to save profile: ',
     errDeleteProfileFailed: 'Failed to delete profile: ',
     errAuthFailed: 'Authentication failed',
-    errNetwork: 'Network error — please check if the backend service is awake (Render free tier cold start takes ~1–2 min).',
-    errTimeout: 'Request timed out — the backend may be waking up. Please try again shortly.',
-    errBackendNotReady: 'Unable to reach the backend service. Please try again shortly.'
+    errNetwork: 'Connecting to the service — please try again in a moment.',
+    errTimeout: 'Taking longer than usual — please try again shortly.',
+    errBackendNotReady: 'Service is temporarily busy. Please try again shortly.',
+    errAiEmptyReply: 'Unable to generate a reply right now. Please try again shortly.'
   }
 }
 

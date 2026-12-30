@@ -1400,7 +1400,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted, nextTick } from 'vue'
+import { reactive, ref, computed, watch, onMounted, nextTick } from 'vue'
 import { jupasApi, authApi, authStorage, adminApi } from './api'
 import { LANG_STORAGE_KEY, LANG_OPTIONS, MESSAGES, SUBJECT_NAMES, PRIORITY_LABELS, TRAIT_LABELS, DISCIPLINE_LABELS, PRESET_LABELS, PRESET_TIPS, QUICK_QUESTIONS, formatRoleI18n, localizeZh } from './i18n'
 
@@ -1470,6 +1470,19 @@ function traitLabel(code) {
 const activeTab = ref('top20')
 const loading = ref(false)
 const errorMsg = ref('')
+let errorAutoHideTimer = null
+watch(errorMsg, (val) => {
+  if (errorAutoHideTimer) {
+    clearTimeout(errorAutoHideTimer)
+    errorAutoHideTimer = null
+  }
+  if (val) {
+    errorAutoHideTimer = setTimeout(() => {
+      errorMsg.value = ''
+      errorAutoHideTimer = null
+    }, 4000)
+  }
+})
 const disclaimer = ref('')
 const DEFAULT_TARGET_CODES = 'JS6004,JS6054,JS4412'
 const targetCodesText = ref('')
@@ -1672,6 +1685,19 @@ const top20Results = ref([])
 const eligibleItems = ref([])
 const weightProfile = ref(null)
 const simSummary = ref(null)
+let simAutoHideTimer = null
+watch(simSummary, (val) => {
+  if (simAutoHideTimer) {
+    clearTimeout(simAutoHideTimer)
+    simAutoHideTimer = null
+  }
+  if (val && !aiFloatOpen.value) {
+    simAutoHideTimer = setTimeout(() => {
+      if (!aiFloatOpen.value) simSummary.value = null
+      simAutoHideTimer = null
+    }, 6000)
+  }
+})
 const expanded = reactive({})
 const sidebarCollapsed = ref(false)
 const railPopover = ref(null)
@@ -1986,7 +2012,7 @@ async function sendAssistantMessage(rawQuestion) {
       history,
       question: payloadQuestion
     })
-    chatHistories[key].push({ role: 'assistant', content: res?.answer || '暂未收到回复，请检查 Render 的 LLM_API_KEY 配置。' })
+    chatHistories[key].push({ role: 'assistant', content: res?.answer || t('errAiEmptyReply') })
   } catch (err) {
     const msg = err?.response?.data?.message || err.message
     chatHistories[key].push({ role: 'assistant', content: t('errAiReplyFailed') + formatApiError(err) })
@@ -2200,7 +2226,7 @@ async function fetchAiAdvice(item) {
       history: [],
       question: ''
     })
-    const ans = res?.answer || '未返回建议，请检查 LLM_API_KEY 配置。'
+    const ans = res?.answer || t('errAiEmptyReply')
     item.aiAdvice = ans
     chatHistories[code] = [{ role: 'assistant', content: ans }]
     scrollAiToBottom()
