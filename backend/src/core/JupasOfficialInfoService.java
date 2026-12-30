@@ -66,8 +66,14 @@ public class JupasOfficialInfoService {
     );
 
     private static final Pattern TUITION_INLINE_PAT = Pattern.compile(
-            "(?:HK\\$\\s?[\\d,]+(?:\\s*(?:per\\s+annum|p\\.a\\.|/\\s*year|每年|／年|per\\s+year))?)",
+            "HK\\$\\s*([\\d,]+)",
             Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern EMAIL_PAT = Pattern.compile(
+            "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+    );
+    private static final Pattern TEL_852_PAT = Pattern.compile(
+            "\\(852\\)\\s*(\\d{4})[\\s-]?(\\d{4})"
     );
 
     private record CacheEntry(Map<String, Object> payload, long expiresAt) {}
@@ -117,7 +123,8 @@ public class JupasOfficialInfoService {
         List<Map<String, String>> fields = new ArrayList<>();
         String summary = "";
         String tuitionFee = "";
-        String programmeWebsite = "";
+        String contactEmail = "";
+        String contactTel = "";
 
         if (!slug.isEmpty()) {
             String html = downloadPage(officialUrl, jupasLang, result);
@@ -126,21 +133,23 @@ public class JupasOfficialInfoService {
                 ParsedPage parsed = parseHtml(html);
                 summary = parsed.summary;
                 tuitionFee = parsed.tuitionFee;
-                programmeWebsite = parsed.programmeWebsite;
+                contactEmail = parsed.contactEmail;
+                contactTel = parsed.contactTel;
                 fields.addAll(parsed.fields);
                 if (!parsed.pageTitle.isEmpty()) {
                     result.put("pageTitle", parsed.pageTitle);
                 }
 
-                // 若繁体页缺少完整 Short Description 或学费/网址，自动补充抓取英文原页
-                if ("tc".equals(jupasLang) && (summary.isEmpty() || tuitionFee.isEmpty() || programmeWebsite.isEmpty())) {
+                // 若繁体页缺少完整 Short Description 或学费/联络方式，自动补充抓取英文原页
+                if ("tc".equals(jupasLang) && (summary.isEmpty() || tuitionFee.isEmpty() || contactEmail.isEmpty() || contactTel.isEmpty())) {
                     String enUrl = "https://www.jupas.edu.hk/en/programme/" + slug + "/" + code + "/";
                     String enHtml = downloadPage(enUrl, "en", null);
                     if (enHtml != null && !enHtml.isEmpty()) {
                         ParsedPage enParsed = parseHtml(enHtml);
                         if (summary.isEmpty() && !enParsed.summary.isEmpty()) summary = enParsed.summary;
                         if (tuitionFee.isEmpty() && !enParsed.tuitionFee.isEmpty()) tuitionFee = enParsed.tuitionFee;
-                        if (programmeWebsite.isEmpty() && !enParsed.programmeWebsite.isEmpty()) programmeWebsite = enParsed.programmeWebsite;
+                        if (contactEmail.isEmpty() && !enParsed.contactEmail.isEmpty()) contactEmail = enParsed.contactEmail;
+                        if (contactTel.isEmpty() && !enParsed.contactTel.isEmpty()) contactTel = enParsed.contactTel;
                     }
                 }
             }
@@ -148,12 +157,13 @@ public class JupasOfficialInfoService {
 
         result.put("summary", summary);
         result.put("tuitionFee", tuitionFee);
-        result.put("programmeWebsite", programmeWebsite);
+        result.put("contactEmail", contactEmail);
+        result.put("contactTel", contactTel);
         result.put("fields", fields);
         result.put("highlights", fields);
 
         Map<String, Object> immutable = Collections.unmodifiableMap(result);
-        if (Boolean.TRUE.equals(result.get("fetchedLive")) && (!summary.isEmpty() || !tuitionFee.isEmpty() || !programmeWebsite.isEmpty())) {
+        if (Boolean.TRUE.equals(result.get("fetchedLive")) && (!summary.isEmpty() || !tuitionFee.isEmpty() || !contactEmail.isEmpty() || !contactTel.isEmpty())) {
             cache.put(cacheKey, new CacheEntry(immutable, now + CACHE_TTL_MS));
         }
         return immutable;
@@ -184,6 +194,8 @@ public class JupasOfficialInfoService {
         String pageTitle = "";
         String summary = "";
         String tuitionFee = "";
+        String contactEmail = "";
+        String contactTel = "";
         String programmeWebsite = "";
         List<Map<String, String>> fields = new ArrayList<>();
     }
@@ -229,7 +241,7 @@ public class JupasOfficialInfoService {
                 String rawVal = rawCells.get(1);
                 String lowerLabel = label.toLowerCase(Locale.ROOT);
                 if (out.tuitionFee.isEmpty() && isTuitionLabel(lowerLabel, label)) {
-                    out.tuitionFee = val;
+                    out.tuitionFee = extractCleanTuition(val);
                 }
                 if (out.programmeWebsite.isEmpty() && isWebsiteLabel(lowerLabel, label)) {
                     String href = extractExternalHref(rawVal);
@@ -256,7 +268,7 @@ public class JupasOfficialInfoService {
             if (label.isEmpty() || val.isEmpty()) continue;
             String lowerLabel = label.toLowerCase(Locale.ROOT);
             if (out.tuitionFee.isEmpty() && isTuitionLabel(lowerLabel, label)) {
-                out.tuitionFee = val;
+                out.tuitionFee = extractCleanTuition(val);
             }
             if (out.programmeWebsite.isEmpty() && isWebsiteLabel(lowerLabel, label)) {
                 String href = extractExternalHref(rawVal);
@@ -273,33 +285,19 @@ public class JupasOfficialInfoService {
             }
         }
 
-        // 4. 若仍缺学费或项目网址，尝试区块正则匹配
+        // 4. 精准提取纯净学费（仅 HK$ + 数字）、含 @ 的单一电邮、(852) 8位电话
+        String plainBody = cleanText(body);
         if (out.tuitionFee.isEmpty()) {
             Matcher tsm = TUITION_SECTION_PAT.matcher(body);
             if (tsm.find()) {
-                String cand = cleanText(tsm.group(1));
-                if (!cand.isEmpty() && cand.length() <= 220) {
-                    out.tuitionFee = cand;
-                }
+                out.tuitionFee = extractCleanTuition(cleanText(tsm.group(1)));
             }
         }
         if (out.tuitionFee.isEmpty()) {
-            String plain = cleanText(body);
-            Matcher fm = TUITION_INLINE_PAT.matcher(plain);
-            if (fm.find()) {
-                out.tuitionFee = fm.group(0).trim();
-            }
+            out.tuitionFee = extractCleanTuition(plainBody);
         }
-
-        if (out.programmeWebsite.isEmpty()) {
-            Matcher wsm = WEBSITE_SECTION_PAT.matcher(body);
-            if (wsm.find()) {
-                out.programmeWebsite = extractExternalHref(wsm.group(1));
-            }
-        }
-        if (out.programmeWebsite.isEmpty()) {
-            out.programmeWebsite = extractExternalHref(body);
-        }
+        out.contactEmail = extractCleanEmail(plainBody);
+        out.contactTel = extractCleanTel(plainBody);
 
         // 5. 若仍缺简介，收集正文中最长且非样板的多段 <p>（绝不返回单纯的大学校名）
         if (out.summary.isEmpty()) {
@@ -355,6 +353,39 @@ public class JupasOfficialInfoService {
             totalLen += cleaned.length();
         }
         return String.join("\n\n", paras);
+    }
+
+    private String extractCleanTuition(String text) {
+        if (text == null || text.isEmpty()) return "";
+        Matcher m = TUITION_INLINE_PAT.matcher(text);
+        if (m.find()) {
+            return "HK$ " + m.group(1).trim();
+        }
+        return "";
+    }
+
+    private String extractCleanEmail(String text) {
+        if (text == null || text.isEmpty()) return "";
+        Matcher m = EMAIL_PAT.matcher(text);
+        String fallback = "";
+        while (m.find()) {
+            String email = m.group(0).trim();
+            String lower = email.toLowerCase(Locale.ROOT);
+            if (!lower.contains("jupas.edu.hk")) {
+                return email;
+            }
+            if (fallback.isEmpty()) fallback = email;
+        }
+        return fallback;
+    }
+
+    private String extractCleanTel(String text) {
+        if (text == null || text.isEmpty()) return "";
+        Matcher m = TEL_852_PAT.matcher(text);
+        if (m.find()) {
+            return "(852) " + m.group(1) + " " + m.group(2);
+        }
+        return "";
     }
 
     private String resolveSlug(String inst, String code) {

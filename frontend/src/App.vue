@@ -1227,15 +1227,17 @@
                 </div>
                 <div v-if="officialInfoData.tuitionFee" class="official-field-row">
                   <span class="official-field-k">{{ t('officialTuitionLabel') }}</span>
-                  <span class="official-field-v">{{ lz(officialInfoData.tuitionFee) }}</span>
+                  <span class="official-field-v">{{ officialInfoData.tuitionFee }}</span>
                 </div>
-                <div v-if="officialInfoData.programmeWebsite" class="official-field-row">
-                  <span class="official-field-k">{{ t('officialWebsiteLabel') }}</span>
+                <div v-if="officialInfoData.contactEmail" class="official-field-row">
+                  <span class="official-field-k">{{ t('officialEmailLabel') }}</span>
                   <span class="official-field-v">
-                    <a :href="officialInfoData.programmeWebsite" target="_blank" rel="noopener noreferrer" class="official-site-link">
-                      {{ officialInfoData.programmeWebsite }}
-                    </a>
+                    <a :href="'mailto:' + officialInfoData.contactEmail" class="official-site-link">{{ officialInfoData.contactEmail }}</a>
                   </span>
+                </div>
+                <div v-if="officialInfoData.contactTel" class="official-field-row">
+                  <span class="official-field-k">{{ t('officialTelLabel') }}</span>
+                  <span class="official-field-v">{{ officialInfoData.contactTel }}</span>
                 </div>
                 <div v-for="(fld, fidx) in (officialInfoData.fields || [])" :key="fidx" class="official-field-row">
                   <span class="official-field-k">{{ lz(fld.label) }}</span>
@@ -1243,7 +1245,7 @@
                 </div>
               </div>
               <p v-if="officialInfoData.dbRemark" class="official-remark">{{ lz(officialInfoData.dbRemark) }}</p>
-              <p v-if="!officialInfoData.summary && !officialInfoData.tuitionFee && !officialInfoData.programmeWebsite && !(officialInfoData.fields && officialInfoData.fields.length) && !officialInfoData.dbRemark" class="official-fallback">
+              <p v-if="!officialInfoData.summary && !officialInfoData.tuitionFee && !officialInfoData.contactEmail && !officialInfoData.contactTel && !(officialInfoData.fields && officialInfoData.fields.length) && !officialInfoData.dbRemark" class="official-fallback">
                 {{ t('officialFallbackTip') }}
               </p>
             </template>
