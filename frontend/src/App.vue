@@ -1,10 +1,9 @@
 <template>
   <div class="app-shell">
-    <!-- 极光渐变毛玻璃导航栏 -->
+    <!-- 浅淡蓝白橙渐变导航栏（无 RP 图标） -->
     <nav class="top-navbar">
       <div class="nav-left">
         <div class="brand-chip" @click="activeTab = 'top20'">
-          <span class="brand-mark">RP</span>
           <span class="brand-name"><span class="brand-r">Right</span><span class="brand-p">Pick</span></span>
         </div>
         <div class="nav-tabs-wrap">
@@ -54,140 +53,65 @@
       <button class="btn-close" @click="errorMsg = ''">×</button>
     </div>
 
-    <!-- 独立三大输入板块工作台：成绩 / 偏好 / 人格 + 重新计算 -->
-    <section class="bento-inputs">
-      <!-- 板块 1：DSE 成绩 -->
-      <div class="bento-card bento-grades" @click="openInputDrawer('grades')">
-        <div class="bento-head">
-          <div class="bento-title-row">
-            <span class="bento-dot dot-indigo"></span>
-            <span class="bento-title">{{ t('secGrades') }}</span>
-            <span class="bento-badge">{{ subjectList.length }}{{ t('subjectsUnit') }}</span>
-            <span v-if="activeSavedProfileName" class="ctx-profile-tag">{{ activeSavedProfileName }}</span>
+    <!-- 左右分割工作台：左侧可折叠调整栏（展开为三段上下抽屉，收起为一列图标+浮窗），右侧主视图 -->
+    <div :class="['workspace-split', { 'rail-mode': sidebarCollapsed }]">
+      <aside :class="['control-sidebar', { collapsed: sidebarCollapsed }]">
+        <!-- 展开态：类似可细分导航栏，三段独立上下收缩/展开 -->
+        <template v-if="!sidebarCollapsed">
+          <div class="sidebar-top">
+            <div class="sidebar-top-left">
+              <span class="sidebar-heading">{{ t('gradesAndPrefs') }}</span>
+              <span class="sidebar-count">{{ subjectList.length }}{{ t('subjectsUnit') }}</span>
+            </div>
+            <div class="sidebar-top-actions">
+              <button
+                class="btn sm soft-brand-btn"
+                @click="runAll"
+                :disabled="loading || !subjectList.length"
+              >{{ loading ? t('calculating') : t('recalc') }}</button>
+              <button
+                class="icon-toggle-btn"
+                @click="collapseSidebar"
+                :title="t('sidebarCollapse')"
+              >«</button>
+            </div>
           </div>
-          <button class="bento-edit-btn" @click.stop="openInputDrawer('grades')">{{ t('editGradesBtn') }}</button>
-        </div>
-        <div class="bento-pills">
-          <span v-for="subj in subjectList" :key="subj" class="ctx-pill">
-            {{ subj }} <strong>{{ grades[subj] }}</strong>
-          </span>
-          <span v-if="!subjectList.length" class="muted-text">{{ t('noSubjectsTip') }}</span>
-        </div>
-      </div>
 
-      <!-- 板块 2：职业与学科偏好 -->
-      <div class="bento-card bento-prefs" @click="openInputDrawer('prefs')">
-        <div class="bento-head">
-          <div class="bento-title-row">
-            <span class="bento-dot dot-sky"></span>
-            <span class="bento-title">{{ t('secPrefs') }}</span>
-          </div>
-          <button class="bento-edit-btn" @click.stop="openInputDrawer('prefs')">{{ t('editPrefsBtn') }}</button>
-        </div>
-        <div class="bento-pills">
-          <span v-for="(p, idx) in selectedTopPriorities" :key="p" class="ctx-pill sky-pill">
-            #{{ idx + 1 }} {{ priorityLabel(p) }}
-          </span>
-          <span v-for="d in selectedPlanDisciplines" :key="d" class="ctx-pill violet-pill">
-            {{ disciplineLabel(d) }}
-          </span>
-          <span v-if="!selectedTopPriorities.length && !selectedPlanDisciplines.length" class="muted-text">
-            {{ t('noPrefsTip') }}
-          </span>
-        </div>
-      </div>
-
-      <!-- 板块 3：WSC-IRE 六型人格 + 主操作 -->
-      <div class="bento-card bento-personality" @click="openInputDrawer('personality')">
-        <div class="bento-head">
-          <div class="bento-title-row">
-            <span class="bento-dot dot-coral"></span>
-            <span class="bento-title">{{ t('secPersonality') }}</span>
-            <span v-if="usePersonality" class="ctx-meta-tag">{{ t('personalityOn') }}</span>
-          </div>
-          <button class="bento-edit-btn" @click.stop="openInputDrawer('personality')">{{ t('editPersonalityBtn') }}</button>
-        </div>
-        <div class="bento-pills">
-          <template v-if="usePersonality">
-            <span v-for="tr in personalityTraits" :key="tr.code" class="ctx-pill coral-pill">
-              {{ tr.code }} <strong>{{ personalityScores[tr.code] }}</strong>
-            </span>
-          </template>
-          <span v-else class="muted-text">{{ t('personalityOffTip') }}</span>
-        </div>
-      </div>
-
-      <div class="bento-cta">
-        <button class="btn grad-primary recalc-big" @click="runAll" :disabled="loading || !subjectList.length">
-          <span class="cta-sparkle">✦</span>
-          {{ loading ? t('calculating') : t('recalc') }}
-        </button>
-      </div>
-    </section>
-
-    <div v-if="simSummary" class="info-banner ripple-banner">
-      <span>
-        <strong>{{ t('rippleTitle') }}</strong>{{ simSummary.headline }}
-        <span v-if="simSummary.statusChanges?.length">；{{ simSummary.statusChanges.join('；') }}</span>
-      </span>
-      <button class="btn-close-dark" @click="simSummary = null">×</button>
-    </div>
-
-    <!-- 右侧推拉框 1：分板块输入抽屉（成绩 | 偏好 | 人格） -->
-    <div v-if="showInputDrawer" class="drawer-mask" @click.self="showInputDrawer = false">
-      <aside class="drawer-panel">
-        <div class="drawer-head grad-head">
-          <div>
-            <h3>{{ t('drawerInputTitle') }}</h3>
-          </div>
-          <button class="btn-close dark" @click="showInputDrawer = false">×</button>
-        </div>
-        <div class="drawer-seg-tabs">
-          <button :class="['seg-tab', { active: inputDrawerTab === 'grades' }]" @click="inputDrawerTab = 'grades'">
-            {{ t('secGrades') }} ({{ subjectList.length }})
-          </button>
-          <button :class="['seg-tab', { active: inputDrawerTab === 'prefs' }]" @click="inputDrawerTab = 'prefs'">
-            {{ t('secPrefs') }}
-          </button>
-          <button :class="['seg-tab', { active: inputDrawerTab === 'personality' }]" @click="inputDrawerTab = 'personality'">
-            {{ t('secPersonality') }}
-          </button>
-        </div>
-        <div class="drawer-body">
-          <!-- 分段 1：DSE 成绩 -->
-          <template v-if="inputDrawerTab === 'grades'">
-            <div class="drawer-section">
-              <div class="drawer-section-title">{{ t('quickPresets') }}</div>
-              <div class="preset-bar">
+          <!-- 抽屉 1：DSE 成绩 -->
+          <div class="acc-section">
+            <button class="acc-header" @click="accOpen.grades = !accOpen.grades">
+              <span class="acc-title-wrap">
+                <span class="bento-dot dot-sky"></span>
+                <span>{{ t('secGrades') }}</span>
+                <span class="acc-sub">{{ subjectList.length }}{{ t('subjectsUnit') }}</span>
+              </span>
+              <span class="acc-arrow">{{ accOpen.grades ? '▾' : '▸' }}</span>
+            </button>
+            <div v-show="accOpen.grades" class="acc-body">
+              <div class="preset-bar compact-presets">
                 <button
                   v-for="p in subjectPresets"
                   :key="p.id"
-                  :class="['preset-pill', { active: activePresetId === p.id }]"
+                  :class="['preset-pill sm-pill', { active: activePresetId === p.id }]"
                   :disabled="loading"
                   @click="applyPreset(p)"
                 >{{ presetLabel(p) }}</button>
               </div>
-            </div>
-
-            <div class="drawer-section">
-              <div class="drawer-section-head">
-                <span class="drawer-section-title">{{ t('subjectsAndGrades') }}</span>
-                <button class="btn sm ghost-btn" @click="clearSubjects" :disabled="loading || !subjectList.length">{{ t('clear') }}</button>
-              </div>
-              <div class="add-subject-bar">
-                <select v-model="newSubject" class="text-input">
+              <!-- DSE 添加缩减为单行 -->
+              <div class="add-subject-one-row">
+                <select v-model="newSubject" class="text-input one-row-subj">
                   <option value="" disabled>{{ t('selectSubjectPlaceholder') }}</option>
                   <option v-for="opt in availableSubjects" :key="opt.code" :value="opt.code">
                     {{ opt.label }} ({{ opt.code }})
                   </option>
                 </select>
-                <select v-model="newGrade" class="text-input grade-select">
+                <select v-model="newGrade" class="text-input one-row-grade">
                   <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
                 </select>
-                <button class="btn sm grad-sky" @click="addSubject" :disabled="!newSubject">{{ t('add') }}</button>
+                <button class="btn sm soft-sky-btn one-row-add" @click="addSubject" :disabled="!newSubject">+</button>
               </div>
-              <div v-if="subjectList.length" class="grades-grid drawer-grades">
-                <div v-for="subj in subjectList" :key="subj" class="grade-chip">
+              <div v-if="subjectList.length" class="sidebar-grades-grid">
+                <div v-for="subj in subjectList" :key="subj" class="grade-chip compact-chip">
                   <div class="chip-top">
                     <span class="subj-name">{{ subjectLabel(subj) }}</span>
                     <button class="chip-del" :title="t('removeSubjectTip')" @click="removeSubject(subj)">×</button>
@@ -202,18 +126,29 @@
                   </select>
                 </div>
               </div>
+              <div v-if="subjectList.length" class="acc-footer-row">
+                <button class="btn-link muted-link" @click="clearSubjects" :disabled="loading">{{ t('clear') }}</button>
+              </div>
             </div>
-          </template>
+          </div>
 
-          <!-- 分段 2：职业与学科偏好 -->
-          <template v-else-if="inputDrawerTab === 'prefs'">
-            <div class="drawer-section">
-              <div class="drawer-section-title">{{ t('workPrioritiesTitle') }}</div>
-              <div class="priority-bar">
+          <!-- 抽屉 2：职业与学科偏好 -->
+          <div class="acc-section">
+            <button class="acc-header" @click="accOpen.prefs = !accOpen.prefs">
+              <span class="acc-title-wrap">
+                <span class="bento-dot dot-blend"></span>
+                <span>{{ t('secPrefs') }}</span>
+                <span v-if="selectedTopPriorities.length" class="acc-sub">{{ selectedTopPriorities.length }}/3</span>
+              </span>
+              <span class="acc-arrow">{{ accOpen.prefs ? '▾' : '▸' }}</span>
+            </button>
+            <div v-show="accOpen.prefs" class="acc-body">
+              <div class="mini-sub-title">{{ t('workPrioritiesTitle') }}</div>
+              <div class="priority-bar compact-priorities">
                 <label
                   v-for="item in priorityOptions"
                   :key="item"
-                  class="check-pill"
+                  class="check-pill sm-pill"
                   :class="{ checked: selectedTopPriorities.includes(item) }"
                 >
                   <input
@@ -226,32 +161,35 @@
                   <span>{{ priorityLabel(item) }}</span>
                 </label>
               </div>
-            </div>
-            <div class="drawer-section">
-              <div class="drawer-section-head">
-                <span class="drawer-section-title">{{ t('disciplinePrompt') }}</span>
-                <button v-if="selectedPlanDisciplines.length" class="btn sm ghost-btn" @click="selectedPlanDisciplines = []">{{ t('clearDiscipline') }}</button>
-              </div>
-              <div class="preset-bar">
+              <div class="mini-sub-title" style="margin-top:8px;">{{ t('disciplinePrompt') }}</div>
+              <div class="preset-bar compact-presets">
                 <button
                   v-for="d in disciplineOptions.filter(x => x.value !== 'all')"
                   :key="d.value"
-                  :class="['preset-pill', { active: selectedPlanDisciplines.includes(d.value) }]"
+                  :class="['preset-pill sm-pill', { active: selectedPlanDisciplines.includes(d.value) }]"
                   @click="togglePlanDiscipline(d.value)"
                 >{{ disciplineLabel(d.value) }}</button>
               </div>
             </div>
-          </template>
+          </div>
 
-          <!-- 分段 3：WSC-IRE 六型人格 -->
-          <template v-else>
-            <div class="drawer-section">
-              <div class="personality-head">
-                <label class="personality-toggle">
-                  <input type="checkbox" v-model="usePersonality" @change="runAll" />
-                  <span>{{ t('enablePersonality') }}</span>
-                </label>
-                <div class="personality-presets" v-if="usePersonality">
+          <!-- 抽屉 3：六型人格 -->
+          <div class="acc-section">
+            <button class="acc-header" @click="accOpen.personality = !accOpen.personality">
+              <span class="acc-title-wrap">
+                <span class="bento-dot dot-coral"></span>
+                <span>{{ t('secPersonality') }}</span>
+                <span v-if="usePersonality" class="acc-sub on-dot">ON</span>
+              </span>
+              <span class="acc-arrow">{{ accOpen.personality ? '▾' : '▸' }}</span>
+            </button>
+            <div v-show="accOpen.personality" class="acc-body">
+              <label class="personality-toggle compact-toggle">
+                <input type="checkbox" v-model="usePersonality" @change="onPersonalityToggle" />
+                <span>{{ t('enablePersonality') }}</span>
+              </label>
+              <template v-if="usePersonality">
+                <div class="personality-presets compact-presets" style="margin-top:6px;">
                   <button
                     v-for="pp in personalityPresets"
                     :key="pp.name"
@@ -260,47 +198,192 @@
                     @click="applyPersonalityPreset(pp.scores)"
                   >{{ lz(pp.name) }}</button>
                 </div>
-              </div>
-              <div v-if="usePersonality" class="personality-grid">
-                <div v-for="tr in personalityTraits" :key="tr.code" class="trait-item">
-                  <div class="trait-label">
-                    <span>{{ traitLabel(tr.code) }}</span>
-                    <strong class="score-num">{{ personalityScores[tr.code] }}</strong>
+                <div class="sidebar-trait-list">
+                  <div v-for="tr in personalityTraits" :key="tr.code" class="trait-item compact-trait">
+                    <div class="trait-top">
+                      <span>{{ traitLabel(tr.code) }}</span>
+                      <strong class="score-num">{{ personalityScores[tr.code] }}</strong>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      v-model.number="personalityScores[tr.code]"
+                      @input="onPersonalityInput"
+                    />
                   </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    v-model.number="personalityScores[tr.code]"
-                    @input="onPersonalityInput"
-                  />
                 </div>
-              </div>
-              <p v-else class="saved-empty">{{ t('personalityOffTip') }}</p>
+              </template>
             </div>
-          </template>
-        </div>
-        <div class="drawer-foot">
-          <button class="btn ghost-btn" @click="showInputDrawer = false">{{ t('close') }}</button>
-          <button class="btn grad-primary" :disabled="loading || !subjectList.length" @click="runAll(); showInputDrawer = false">
-            {{ t('applyAndRecalc') }}
-          </button>
-        </div>
-      </aside>
-    </div>
+          </div>
+        </template>
 
-    <!-- 右侧推拉框 2：保存组合管理 -->
-    <div v-if="showProfilesDrawer" class="drawer-mask" @click.self="showProfilesDrawer = false">
-      <aside class="drawer-panel">
-        <div class="drawer-head">
+        <!-- 收缩态：一列图标，点击弹出对应浮窗（不遮挡主列表） -->
+        <template v-else>
+          <div class="icon-rail">
+            <button class="rail-btn expand-btn" @click="expandSidebar" :title="t('sidebarExpand')">»</button>
+            <button
+              :class="['rail-btn', { active: railPopover === 'grades' }]"
+              @click="toggleRailPopover('grades')"
+              :title="t('secGrades')"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span class="rail-badge">{{ subjectList.length }}</span>
+            </button>
+            <button
+              :class="['rail-btn', { active: railPopover === 'prefs' }]"
+              @click="toggleRailPopover('prefs')"
+              :title="t('secPrefs')"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/></svg>
+            </button>
+            <button
+              :class="['rail-btn', { active: railPopover === 'personality' }]"
+              @click="toggleRailPopover('personality')"
+              :title="t('secPersonality')"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.6-1.4 4.8-3.5 6l-.5 3h-6l-.5-3A7 7 0 0 1 12 2z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+            </button>
+            <button
+              class="rail-btn recalc-rail-btn"
+              @click="runAll"
+              :disabled="loading || !subjectList.length"
+              :title="t('recalc')"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+
+          <!-- 图标栏浮窗：点击图标时在右侧就地弹出，不锁屏不遮挡 -->
+          <div v-if="railPopover" class="rail-popover">
+            <div class="rail-popover-head">
+              <strong>
+                {{ railPopover === 'grades' ? t('secGrades') : (railPopover === 'prefs' ? t('secPrefs') : t('secPersonality')) }}
+              </strong>
+              <button class="btn-close dark" @click="railPopover = null">×</button>
+            </div>
+            <div class="rail-popover-body">
+              <template v-if="railPopover === 'grades'">
+                <div class="preset-bar compact-presets">
+                  <button
+                    v-for="p in subjectPresets"
+                    :key="p.id"
+                    :class="['preset-pill sm-pill', { active: activePresetId === p.id }]"
+                    :disabled="loading"
+                    @click="applyPreset(p)"
+                  >{{ presetLabel(p) }}</button>
+                </div>
+                <div class="add-subject-one-row">
+                  <select v-model="newSubject" class="text-input one-row-subj">
+                    <option value="" disabled>{{ t('selectSubjectPlaceholder') }}</option>
+                    <option v-for="opt in availableSubjects" :key="opt.code" :value="opt.code">
+                      {{ opt.label }} ({{ opt.code }})
+                    </option>
+                  </select>
+                  <select v-model="newGrade" class="text-input one-row-grade">
+                    <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
+                  </select>
+                  <button class="btn sm soft-sky-btn one-row-add" @click="addSubject" :disabled="!newSubject">+</button>
+                </div>
+                <div v-if="subjectList.length" class="sidebar-grades-grid">
+                  <div v-for="subj in subjectList" :key="subj" class="grade-chip compact-chip">
+                    <div class="chip-top">
+                      <span class="subj-name">{{ subjectLabel(subj) }}</span>
+                      <button class="chip-del" :title="t('removeSubjectTip')" @click="removeSubject(subj)">×</button>
+                    </div>
+                    <select
+                      class="grade-inline-select full"
+                      :value="grades[subj]"
+                      :disabled="loading"
+                      @change="onDirectGradeChange(subj, $event.target.value)"
+                    >
+                      <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
+                    </select>
+                  </div>
+                </div>
+              </template>
+              <template v-else-if="railPopover === 'prefs'">
+                <div class="mini-sub-title">{{ t('workPrioritiesTitle') }}</div>
+                <div class="priority-bar compact-priorities">
+                  <label
+                    v-for="item in priorityOptions"
+                    :key="item"
+                    class="check-pill sm-pill"
+                    :class="{ checked: selectedTopPriorities.includes(item) }"
+                  >
+                    <input
+                      type="checkbox"
+                      :value="item"
+                      v-model="selectedTopPriorities"
+                      :disabled="!selectedTopPriorities.includes(item) && selectedTopPriorities.length >= 3"
+                      @change="onPriorityChange"
+                    />
+                    <span>{{ priorityLabel(item) }}</span>
+                  </label>
+                </div>
+                <div class="mini-sub-title" style="margin-top:8px;">{{ t('disciplinePrompt') }}</div>
+                <div class="preset-bar compact-presets">
+                  <button
+                    v-for="d in disciplineOptions.filter(x => x.value !== 'all')"
+                    :key="d.value"
+                    :class="['preset-pill sm-pill', { active: selectedPlanDisciplines.includes(d.value) }]"
+                    @click="togglePlanDiscipline(d.value)"
+                  >{{ disciplineLabel(d.value) }}</button>
+                </div>
+              </template>
+              <template v-else>
+                <label class="personality-toggle compact-toggle">
+                  <input type="checkbox" v-model="usePersonality" @change="onPersonalityToggle" />
+                  <span>{{ t('enablePersonality') }}</span>
+                </label>
+                <template v-if="usePersonality">
+                  <div class="personality-presets compact-presets" style="margin-top:6px;">
+                    <button
+                      v-for="pp in personalityPresets"
+                      :key="pp.name"
+                      type="button"
+                      class="preset-mini"
+                      @click="applyPersonalityPreset(pp.scores)"
+                    >{{ lz(pp.name) }}</button>
+                  </div>
+                  <div class="sidebar-trait-list">
+                    <div v-for="tr in personalityTraits" :key="tr.code" class="trait-item compact-trait">
+                      <div class="trait-top">
+                        <span>{{ traitLabel(tr.code) }}</span>
+                        <strong class="score-num">{{ personalityScores[tr.code] }}</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        v-model.number="personalityScores[tr.code]"
+                        @input="onPersonalityInput"
+                      />
+                    </div>
+                  </div>
+                </template>
+              </template>
+            </div>
+          </div>
+        </template>
+      </aside>
+
+      <!-- 右侧主内容区 -->
+      <main class="workspace-main">
+
+    <!-- 居中弹窗：保存组合管理（无侧拉栏） -->
+    <div v-if="showProfilesDrawer" class="modal-mask" @click.self="showProfilesDrawer = false">
+      <div class="modal-card wide-modal">
+        <div class="modal-head grad-head">
           <div>
             <h3>{{ t('drawerProfilesTitle') }}</h3>
             <span class="modal-sub">{{ currentUser ? t('cloudSync') : t('localCache') }} · {{ t('autoLoadHint') }}</span>
           </div>
           <button class="btn-close dark" @click="showProfilesDrawer = false">×</button>
         </div>
-        <div class="drawer-body">
+        <div class="modal-body">
           <div class="drawer-section">
             <div class="drawer-section-title">{{ t('saveCurrentInput') }}</div>
             <input
@@ -335,7 +418,7 @@
               >
                 <div class="dp-top">
                   <div>
-                    <span v-if="sp.isLastUsed" class="default-tag">{{ t('defaultTag') }}</span>
+                    
                     <strong>{{ sp.profileName }}</strong>
                   </div>
                   <span class="saved-meta">{{ Object.keys(sp.payload?.grades || {}).length }} {{ t('subjectsUnit') }}</span>
@@ -353,24 +436,25 @@
             <p v-else class="saved-empty">{{ t('noSavedProfiles') }}</p>
           </div>
         </div>
-        <div class="drawer-foot">
-          <button class="btn" @click="showProfilesDrawer = false">{{ t('close') }}</button>
+        <div class="modal-foot">
+          <button class="btn ghost-btn" @click="showProfilesDrawer = false">{{ t('close') }}</button>
         </div>
-      </aside>
+      </div>
     </div>
 
-    <!-- 功能 A：落差分析（简洁表格 + 抽屉查看详情 + 浮窗 AI 追问） -->
+    <!-- 功能 A：落差分析（支持打勾加入 AI 助手 + 右侧详情抽屉） -->
     <section v-if="activeTab === 'gap'" class="card glass-card">
       <div class="row-gap">
         <label class="field-label">{{ t('targetCodesLabel') }}</label>
         <input v-model="targetCodesText" class="text-input grow" :placeholder="DEFAULT_TARGET_CODES" @keyup.enter="runGapOnly" />
-        <button class="btn grad-sky" @click="runGapOnly" :disabled="loading">{{ t('analyzeTargets') }}</button>
+        <button class="btn soft-sky-btn" @click="runGapOnly" :disabled="loading">{{ t('analyzeTargets') }}</button>
       </div>
 
       <div v-if="gapResults.length" class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
+              <th style="width:32px;"></th>
               <th>JUPAS</th>
               <th>{{ t('colUniProg') }}</th>
               <th>{{ t('colWeightedTotal') }}</th>
@@ -381,6 +465,15 @@
           </thead>
           <tbody>
             <tr v-for="item in gapResults" :key="item.jupasCode" class="clickable-row" @click="openDetailDrawer(item)">
+              <td @click.stop>
+                <input
+                  type="checkbox"
+                  class="course-check"
+                  :checked="aiSelectedCodes.includes(item.jupasCode)"
+                  :title="t('checkForAiTip')"
+                  @change="toggleAiCourse(item.jupasCode)"
+                />
+              </td>
               <td><strong class="code-tag">{{ item.jupasCode }}</strong></td>
               <td>
                 <span class="uni-tag">{{ item.institution }}</span>
@@ -399,7 +492,7 @@
               </td>
               <td style="text-align:right; white-space:nowrap;">
                 <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
-                <button class="btn sm btn-ai-pill" @click.stop="openAiFloat(item)">✦ {{ t('aiAskBtn') }}</button>
+                <button class="btn sm btn-ai-pill" @click.stop="openAiWithCourse(item)">{{ t('aiAskBtn') }}</button>
               </td>
             </tr>
           </tbody>
@@ -408,7 +501,7 @@
       <p v-else class="empty-tip">{{ t('emptyGapTip') }}</p>
     </section>
 
-    <!-- 功能 C：Top 20 推荐方案（简洁卡片 + 右侧抽屉详情 + 浮窗 AI 追问） -->
+    <!-- 功能 C：Top 20 推荐方案（支持打勾加入 AI 助手 + 右侧详情抽屉） -->
     <section v-if="activeTab === 'top20'" class="card glass-card">
       <div class="sort-mode-bar">
         <span class="field-label">{{ t('sortModeLabel') }}</span>
@@ -420,29 +513,23 @@
           @click="changeTop20Mode(m.value)"
         >{{ m.label }}</button>
       </div>
-      <div class="discipline-bar">
-        <span class="field-label">{{ t('disciplinePrompt') }}</span>
-        <button
-          v-for="d in disciplineOptions.filter(x => x.value !== 'all')"
-          :key="d.value"
-          :class="['preset-pill', { active: selectedPlanDisciplines.includes(d.value) }]"
-          @click="togglePlanDiscipline(d.value)"
-        >{{ disciplineLabel(d.value) }}</button>
-        <button
-          v-if="selectedPlanDisciplines.length"
-          class="quick-chip"
-          @click="selectedPlanDisciplines = []"
-        >{{ t('clearDiscipline') }}</button>
-      </div>
       <div v-if="displayedTop20.length" class="prog-list">
         <div
           v-for="(item, idx) in displayedTop20"
           :key="item.jupasCode"
-          class="prog-item"
+          :class="['prog-item', { 'ai-checked-row': aiSelectedCodes.includes(item.jupasCode) }]"
           @click="openDetailDrawer(item)"
         >
           <div class="prog-header">
             <div class="prog-title">
+              <input
+                type="checkbox"
+                class="course-check"
+                :checked="aiSelectedCodes.includes(item.jupasCode)"
+                :title="t('checkForAiTip')"
+                @click.stop
+                @change="toggleAiCourse(item.jupasCode)"
+              />
               <span :class="['rank-num', { top3: idx < 3 }]">#{{ idx + 1 }}</span>
               <strong class="code-tag">{{ item.jupasCode }}</strong>
               <span class="uni-tag">{{ item.institution }}</span>
@@ -461,7 +548,7 @@
                 {{ t('matchShort') }} {{ item.compositeRankScore }}
               </span>
               <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
-              <button class="btn sm btn-ai-pill" @click.stop="openAiFloat(item)">✦ {{ t('aiAskBtn') }}</button>
+              <button class="btn sm btn-ai-pill" @click.stop="openAiWithCourse(item)">{{ t('aiAskBtn') }}</button>
             </div>
           </div>
         </div>
@@ -469,7 +556,7 @@
       <p v-else class="empty-tip">{{ t('emptyTop20Tip') }}</p>
     </section>
 
-    <!-- 功能 D：合资格清单（取消行内展开，统一右侧抽屉查看） -->
+    <!-- 功能 D：合资格清单（支持打勾加入 AI 助手 + 右侧详情抽屉） -->
     <section v-if="activeTab === 'eligible'" class="card glass-card">
       <div class="filter-bar">
         <input v-model="filterInstitution" class="text-input" :placeholder="t('filterUniPlaceholder')" @keyup.enter="loadEligible" />
@@ -481,12 +568,13 @@
           <option value="best_fit">{{ t('sortEligBestFit') }}</option>
           <option value="institution">{{ t('sortEligInstitution') }}</option>
         </select>
-        <button class="btn grad-sky" @click="loadEligible" :disabled="loading">{{ t('filterBtn') }}</button>
+        <button class="btn soft-sky-btn" @click="loadEligible" :disabled="loading">{{ t('filterBtn') }}</button>
       </div>
       <div v-if="filteredEligibleItems.length" class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
+              <th style="width:32px;"></th>
               <th>JUPAS</th>
               <th>{{ t('colUni') }}</th>
               <th>{{ t('colProg') }}</th>
@@ -500,9 +588,18 @@
             <tr
               v-for="item in filteredEligibleItems"
               :key="item.jupasCode"
-              class="clickable-row"
+              :class="['clickable-row', { 'ai-checked-row': aiSelectedCodes.includes(item.jupasCode) }]"
               @click="openDetailDrawer(item)"
             >
+              <td @click.stop>
+                <input
+                  type="checkbox"
+                  class="course-check"
+                  :checked="aiSelectedCodes.includes(item.jupasCode)"
+                  :title="t('checkForAiTip')"
+                  @change="toggleAiCourse(item.jupasCode)"
+                />
+              </td>
               <td><strong class="code-tag">{{ item.jupasCode }}</strong></td>
               <td><span class="uni-tag">{{ item.institution }}</span></td>
               <td class="prog-name-txt">{{ progName(item) }}</td>
@@ -511,7 +608,7 @@
               <td><span :class="['badge', item.gapStatus]">{{ formatStatus(item.gapStatus) }}</span></td>
               <td style="text-align:right; white-space:nowrap;">
                 <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
-                <button class="btn sm btn-ai-pill" @click.stop="openAiFloat(item)">✦ {{ t('aiAskBtn') }}</button>
+                <button class="btn sm btn-ai-pill" @click.stop="openAiWithCourse(item)">{{ t('aiAskBtn') }}</button>
               </td>
             </tr>
           </tbody>
@@ -886,7 +983,7 @@
           <div>
             <h3>{{ detailProfile.profileName }}</h3>
             <span class="modal-sub">
-              {{ detailProfile.isLastUsed ? '当前默认（最近使用）' : '已保存组合' }} ·
+              
               {{ currentUser ? '云端账号保存' : '浏览器本地缓存' }}
               <template v-if="detailProfile.updatedAt"> · 更新于 {{ formatDateTime(detailProfile.updatedAt) }}</template>
             </span>
@@ -935,10 +1032,13 @@
       </div>
     </div>
 
-    <!-- 右侧抽屉 3：课程计分与录取详情（替代行内/右侧展开） -->
-    <div v-if="detailCourse" class="drawer-mask" @click.self="detailCourse = null">
-      <aside class="drawer-panel wide-drawer">
-        <div class="drawer-head grad-head">
+      </main>
+    </div>
+
+    <!-- 居中弹窗：课程计分与录取详情（无侧拉栏） -->
+    <div v-if="detailCourse" class="modal-mask" @click.self="detailCourse = null">
+      <div class="modal-card course-detail-modal">
+        <div class="modal-head grad-head">
           <div>
             <div class="detail-head-tags">
               <strong class="code-tag">{{ detailCourse.jupasCode }}</strong>
@@ -950,18 +1050,17 @@
           <button class="btn-close dark" @click="detailCourse = null">×</button>
         </div>
 
-        <div class="drawer-body">
-          <!-- 顶部渐变指标卡 -->
+        <div class="modal-body">
           <div class="detail-kpi-grid">
-            <div class="detail-kpi kpi-indigo">
+            <div class="detail-kpi kpi-sky">
               <span class="kpi-label">{{ t('colWeightedTotal') }}</span>
               <strong class="kpi-val">{{ detailCourse.weightedTotal ?? t('pendingConfig') }}</strong>
             </div>
-            <div class="detail-kpi kpi-sky">
+            <div class="detail-kpi kpi-white">
               <span class="kpi-label">{{ t('colMedLq') }}</span>
               <strong class="kpi-val">{{ detailCourse.median ?? '-' }} / {{ detailCourse.lowerQuartile ?? '-' }}</strong>
             </div>
-            <div class="detail-kpi kpi-violet">
+            <div class="detail-kpi kpi-sky">
               <span class="kpi-label">{{ t('selectivityShort') }}</span>
               <strong class="kpi-val">{{ detailCourse.selectivityPct != null ? Math.round(detailCourse.selectivityPct) + '%' : '-' }}</strong>
             </div>
@@ -1017,78 +1116,112 @@
           </div>
         </div>
 
-        <div class="drawer-foot between-foot">
-          <button class="btn grad-ai" @click="openAiFloat(detailCourse)">
-            ✦ {{ t('askAiAboutCourse') }}
+        <div class="modal-foot between-foot">
+          <button class="btn soft-brand-btn" @click="openAiWithCourse(detailCourse)">
+            {{ t('askAiAboutCourse') }}
           </button>
           <button class="btn ghost-btn" @click="detailCourse = null">{{ t('close') }}</button>
         </div>
-      </aside>
+      </div>
     </div>
 
-    <!-- 右下角 AI 升学顾问追问浮窗 -->
+    <!-- 右下角：实时变动差异对话框气泡 + AI 助手上拉抽屉 -->
     <div class="ai-float-anchor">
-      <div v-if="aiFloatOpen" class="ai-float-window">
+      <!-- 实时变动后的对话框气泡（未展开抽屉时显示差异，点击可上拉展开并追问） -->
+      <div v-if="simSummary && !aiFloatOpen" class="diff-dialog-bubble">
+        <div class="diff-bubble-head">
+          <span class="diff-bubble-title">{{ t('aiDiffTitle') }}</span>
+          <button class="btn-close dark sm-x" @click="simSummary = null">×</button>
+        </div>
+        <div class="diff-bubble-body">
+          <div class="diff-main-line">{{ lz(simSummary.headline) }}</div>
+          <div v-if="simSummary.statusChanges && simSummary.statusChanges.length" class="diff-sub-line">
+            {{ lz(simSummary.statusChanges.join('；')) }}
+          </div>
+        </div>
+        <button class="diff-pull-btn" @click="openAiFromDiff">
+          {{ t('aiPullUpAsk') }}
+        </button>
+      </div>
+
+      <!-- 上拉抽屉式 AI 助手 -->
+      <div v-if="aiFloatOpen" :class="['ai-pullup-drawer', { tall: aiDrawerTall }]">
+        <div class="ai-pull-handle" @click="aiDrawerTall = !aiDrawerTall" :title="aiDrawerTall ? t('aiCollapseStd') : t('aiExpandTall')">
+          <span class="pull-bar"></span>
+        </div>
         <div class="ai-float-head">
           <div>
-            <div class="ai-float-title">✦ {{ t('aiFloatTitle') }}</div>
+            <div class="ai-float-title">{{ t('aiFloatTitle') }}</div>
             <div class="ai-float-sub">{{ t('aiFloatSub') }}</div>
           </div>
           <div class="ai-head-actions">
-            <button
-              v-if="aiActiveCourse"
-              class="ai-head-btn"
-              @click="clearChat(aiActiveCourse.jupasCode)"
-              :title="t('clearChat')"
-            >{{ t('clearChat') }}</button>
+            <button class="ai-head-btn" @click="aiDrawerTall = !aiDrawerTall">
+              {{ aiDrawerTall ? t('aiCollapseStd') : t('aiExpandTall') }}
+            </button>
+            <button class="ai-head-btn" @click="clearCurrentAiChat">{{ t('clearChat') }}</button>
             <button class="ai-head-btn close-x" @click="aiFloatOpen = false">×</button>
           </div>
         </div>
 
-        <div class="ai-course-bar">
-          <select v-model="aiActiveCode" class="ai-course-select">
-            <option value="" disabled>{{ t('aiSelectCourse') }}</option>
-            <option v-for="c in aiCourseOptions" :key="c.jupasCode" :value="c.jupasCode">
-              {{ c.jupasCode }} · {{ c.institution }} · {{ progName(c) }}
-            </option>
-          </select>
-          <div v-if="aiActiveCourse" class="ai-course-meta">
-            <span :class="['badge', aiActiveCourse.gapStatus]">{{ formatStatus(aiActiveCourse.gapStatus) }}</span>
-            <span class="ai-score-mini">{{ aiActiveCourse.weightedTotal ?? '-' }} / {{ t('medianShort') }} {{ aiActiveCourse.median ?? '-' }}</span>
+        <!-- 上下文控制区：整体变化 / 已选课程勾选芯片 + 手动输入课程代码 -->
+        <div class="ai-context-bar">
+          <div class="ai-mode-row">
+            <button
+              :class="['ai-mode-pill', { active: aiScopeMode === 'overall' }]"
+              @click="aiScopeMode = 'overall'"
+            >{{ t('aiModeOverall') }}</button>
+            <button
+              :class="['ai-mode-pill', { active: aiScopeMode === 'selected' }]"
+              @click="aiScopeMode = 'selected'"
+            >{{ t('aiModeSelected') }} ({{ aiSelectedCodes.length }})</button>
+            <div class="ai-manual-code-box">
+              <input
+                v-model="aiManualCode"
+                class="ai-code-input"
+                :placeholder="t('aiAddCodePlaceholder')"
+                @keyup.enter="addManualAiCode"
+              />
+              <button class="btn sm soft-sky-btn" @click="addManualAiCode" :disabled="!aiManualCode.trim()">+</button>
+            </div>
+          </div>
+          <div v-if="aiSelectedCodes.length" class="ai-selected-chips">
+            <span v-for="code in aiSelectedCodes" :key="code" class="ai-code-chip">
+              {{ code }}
+              <button class="ai-chip-x" @click="toggleAiCourse(code)">×</button>
+            </span>
+          </div>
+          <div v-if="simSummary" class="ai-inline-diff">
+            <strong>{{ t('aiDiffTitle') }}：</strong>{{ lz(simSummary.headline) }}
+            <span v-if="simSummary.statusChanges?.length">；{{ lz(simSummary.statusChanges.join('；')) }}</span>
           </div>
         </div>
 
         <div class="ai-float-messages" ref="aiMessagesEl">
-          <template v-if="aiActiveCourse">
-            <div v-if="!getMessages(aiActiveCourse).length && !aiLoading[aiActiveCourse.jupasCode]" class="ai-empty-state">
-              <p>{{ t('aiWelcomeTip') }}</p>
-              <button class="btn sm grad-ai" @click="fetchAiAdvice(aiActiveCourse)">
-                ✦ {{ t('aiQuickSummaryBtn') }}
-              </button>
-            </div>
-            <div
-              v-for="(m, midx) in getMessages(aiActiveCourse)"
-              :key="midx"
-              :class="['float-msg', m.role]"
-            >
-              <div class="float-bubble">{{ m.content }}</div>
-            </div>
-            <div v-if="aiLoading[aiActiveCourse.jupasCode]" class="float-msg assistant">
-              <div class="float-bubble typing">{{ t('chatThinking') }}</div>
-            </div>
-          </template>
-          <div v-else class="ai-empty-state">
-            <p>{{ t('aiNoCourseTip') }}</p>
+          <div v-if="!currentAiMessages.length && !aiBusy" class="ai-empty-state">
+            <p>{{ t('aiWelcomeTip') }}</p>
+            <button class="btn sm soft-brand-btn" @click="generateQuickAiOverview" :disabled="!subjectList.length">
+              {{ t('aiQuickSummaryBtn') }}
+            </button>
+          </div>
+          <div
+            v-for="(m, midx) in currentAiMessages"
+            :key="midx"
+            :class="['float-msg', m.role]"
+          >
+            <div class="float-bubble">{{ m.content }}</div>
+          </div>
+          <div v-if="aiBusy" class="float-msg assistant">
+            <div class="float-bubble typing">{{ t('chatThinking') }}</div>
           </div>
         </div>
 
-        <div v-if="aiActiveCourse" class="ai-float-quick">
+        <div class="ai-float-quick">
           <button
             v-for="q in quickQuestions"
             :key="q"
             class="quick-chip"
-            :disabled="aiLoading[aiActiveCourse.jupasCode]"
-            @click="sendFollowUp(aiActiveCourse, q)"
+            :disabled="aiBusy"
+            @click="sendAssistantMessage(q)"
           >{{ q }}</button>
         </div>
 
@@ -1097,20 +1230,22 @@
             v-model="aiFloatInput"
             class="ai-float-input"
             :placeholder="t('chatPlaceholder')"
-            :disabled="!aiActiveCourse || aiLoading[aiActiveCourse.jupasCode]"
+            :disabled="aiBusy"
             @keyup.enter="submitFloatQuestion"
           />
           <button
-            class="btn grad-ai ai-send-btn"
-            :disabled="!aiActiveCourse || aiLoading[aiActiveCourse.jupasCode] || !aiFloatInput.trim()"
+            class="btn soft-brand-btn ai-send-btn"
+            :disabled="aiBusy || !aiFloatInput.trim()"
             @click="submitFloatQuestion"
           >{{ t('sendBtn') }}</button>
         </div>
       </div>
 
+      <!-- 平时底部常驻入口按钮：AI 助手 -->
       <button class="ai-fab" @click="toggleAiFloat">
-        <span class="ai-fab-icon">✦</span>
+        <span class="ai-fab-dot"></span>
         <span>{{ t('aiFabLabel') }}</span>
+        <span v-if="aiSelectedCodes.length" class="ai-fab-badge">{{ aiSelectedCodes.length }}</span>
       </button>
     </div>
 
@@ -1366,48 +1501,78 @@ const eligibleItems = ref([])
 const weightProfile = ref(null)
 const simSummary = ref(null)
 const expanded = reactive({})
-const inputDrawerTab = ref('grades')
+const sidebarCollapsed = ref(false)
+const railPopover = ref(null)
+const accOpen = reactive({ grades: true, prefs: false, personality: false })
 const detailCourse = ref(null)
 const aiFloatOpen = ref(false)
-const aiActiveCode = ref('')
+const aiDrawerTall = ref(false)
+const aiScopeMode = ref('overall')
+const aiSelectedCodes = ref([])
+const aiManualCode = ref('')
 const aiFloatInput = ref('')
 const aiMessagesEl = ref(null)
+const aiBusy = ref(false)
 
-function openInputDrawer(tab = 'grades') {
-  inputDrawerTab.value = tab
-  showInputDrawer.value = true
+function collapseSidebar() {
+  sidebarCollapsed.value = true
+  railPopover.value = null
+}
+
+function expandSidebar() {
+  sidebarCollapsed.value = false
+  railPopover.value = null
+}
+
+function toggleRailPopover(sec) {
+  railPopover.value = railPopover.value === sec ? null : sec
 }
 
 function openDetailDrawer(item) {
   detailCourse.value = item
 }
 
-const aiCourseOptions = computed(() => {
-  const seen = new Set()
-  const out = []
-  const addList = (arr) => {
-    for (const c of (arr || [])) {
-      if (c && c.jupasCode && !seen.has(c.jupasCode)) {
-        seen.add(c.jupasCode)
-        out.push(c)
-      }
+function toggleAiCourse(code) {
+  const norm = String(code || '').trim().toUpperCase()
+  if (!norm) return
+  const idx = aiSelectedCodes.value.indexOf(norm)
+  if (idx >= 0) {
+    aiSelectedCodes.value.splice(idx, 1)
+  } else {
+    aiSelectedCodes.value.push(norm)
+    aiScopeMode.value = 'selected'
+  }
+}
+
+function addManualAiCode() {
+  const raw = (aiManualCode.value || '').trim().toUpperCase()
+  if (!raw) return
+  const codes = raw.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean)
+  for (const c of codes) {
+    if (!aiSelectedCodes.value.includes(c)) {
+      aiSelectedCodes.value.push(c)
     }
   }
-  if (detailCourse.value) addList([detailCourse.value])
-  addList(top20Results.value)
-  addList(gapResults.value)
-  addList(eligibleItems.value)
-  return out
+  aiManualCode.value = ''
+  aiScopeMode.value = 'selected'
+}
+
+const aiThreadKey = computed(() => {
+  if (aiScopeMode.value === 'selected' && aiSelectedCodes.value.length) {
+    return 'SEL:' + aiSelectedCodes.value.slice().sort().join(',')
+  }
+  return 'OVERALL'
 })
 
-const aiActiveCourse = computed(() => {
-  if (!aiCourseOptions.value.length) return null
-  if (aiActiveCode.value) {
-    const found = aiCourseOptions.value.find(c => c.jupasCode === aiActiveCode.value)
-    if (found) return found
-  }
-  return aiCourseOptions.value[0]
+const currentAiMessages = computed(() => {
+  const key = aiThreadKey.value
+  if (!chatHistories[key]) chatHistories[key] = []
+  return chatHistories[key]
 })
+
+function clearCurrentAiChat() {
+  chatHistories[aiThreadKey.value] = []
+}
 
 function scrollAiToBottom() {
   nextTick(() => {
@@ -1417,32 +1582,128 @@ function scrollAiToBottom() {
   })
 }
 
-function openAiFloat(item = null) {
+function openAiWithCourse(item) {
   if (item && item.jupasCode) {
-    aiActiveCode.value = item.jupasCode
-  } else if (!aiActiveCode.value && aiCourseOptions.value.length) {
-    aiActiveCode.value = aiCourseOptions.value[0].jupasCode
+    const code = item.jupasCode.toUpperCase()
+    if (!aiSelectedCodes.value.includes(code)) {
+      aiSelectedCodes.value.push(code)
+    }
+    aiScopeMode.value = 'selected'
   }
   aiFloatOpen.value = true
   scrollAiToBottom()
 }
 
+function openAiFromDiff() {
+  aiScopeMode.value = 'overall'
+  aiFloatOpen.value = true
+  scrollAiToBottom()
+}
+
 function toggleAiFloat() {
-  if (!aiFloatOpen.value) {
-    openAiFloat(detailCourse.value || null)
-  } else {
-    aiFloatOpen.value = false
+  aiFloatOpen.value = !aiFloatOpen.value
+  if (aiFloatOpen.value) scrollAiToBottom()
+}
+
+function findCourseByCode(code) {
+  const target = String(code || '').toUpperCase()
+  for (const arr of [top20Results.value, gapResults.value, eligibleItems.value]) {
+    const found = (arr || []).find(c => c.jupasCode === target)
+    if (found) return found
+  }
+  return null
+}
+
+function buildAiContextPrefix() {
+  const lines = []
+  if (simSummary.value?.headline) {
+    const extra = simSummary.value.statusChanges?.length ? `；${simSummary.value.statusChanges.join('；')}` : ''
+    lines.push(`【最新实时变动】${simSummary.value.headline}${extra}`)
+  }
+  if (aiScopeMode.value === 'selected' && aiSelectedCodes.value.length > 1) {
+    const summaries = aiSelectedCodes.value.map(code => {
+      const c = findCourseByCode(code)
+      return c
+        ? `${code}(${c.institution} ${c.nameZh || ''}, 总分=${c.weightedTotal ?? '-'}, 中位=${c.median ?? '-'}, 状态=${formatStatus(c.gapStatus)})`
+        : code
+    })
+    lines.push(`【用户同时勾选的多个目标课程】${summaries.join('；')}`)
+  } else if (aiScopeMode.value === 'overall') {
+    const top5 = (displayedTop20.value || []).slice(0, 5).map((c, idx) =>
+      `#${idx + 1} ${c.jupasCode}(${c.institution} ${c.nameZh || ''}, 总分=${c.weightedTotal ?? '-'}, 中位=${c.median ?? '-'}, 状态=${formatStatus(c.gapStatus)})`
+    )
+    lines.push(`【用户提问范围】整体变化与全局排位策略（当前合资格课程共 ${eligibleItems.value.length} 门）`)
+    if (top5.length) lines.push(`【当前推荐前5】${top5.join('；')}`)
+  }
+  return lines.length ? lines.join('\n') + '\n\n用户问题：' : ''
+}
+
+function resolvePrimaryJupasCode() {
+  if (aiScopeMode.value === 'selected' && aiSelectedCodes.value.length) {
+    return aiSelectedCodes.value[0]
+  }
+  if (displayedTop20.value.length) return displayedTop20.value[0].jupasCode
+  if (gapResults.value.length) return gapResults.value[0].jupasCode
+  if (eligibleItems.value.length) return eligibleItems.value[0].jupasCode
+  return 'JS6004'
+}
+
+async function sendAssistantMessage(rawQuestion) {
+  const q = (rawQuestion || '').trim()
+  if (!q || aiBusy.value) return
+  const key = aiThreadKey.value
+  if (!chatHistories[key]) chatHistories[key] = []
+  const history = [...chatHistories[key]]
+  chatHistories[key].push({ role: 'user', content: q })
+  scrollAiToBottom()
+
+  aiBusy.value = true
+  errorMsg.value = ''
+  try {
+    const primaryCode = resolvePrimaryJupasCode()
+    const payloadQuestion = buildAiContextPrefix() + q
+    const res = await jupasApi.aiChat({
+      jupasCode: primaryCode,
+      grades: { ...grades },
+      workPriorityRanks: buildWorkPriorityRanks(),
+      history,
+      question: payloadQuestion
+    })
+    chatHistories[key].push({ role: 'assistant', content: res?.answer || '暂未收到回复，请检查 Render 的 LLM_API_KEY 配置。' })
+  } catch (err) {
+    const msg = err?.response?.data?.message || err.message
+    chatHistories[key].push({ role: 'assistant', content: 'AI 助手回复失败：' + msg })
+  } finally {
+    aiBusy.value = false
+    scrollAiToBottom()
   }
 }
 
 async function submitFloatQuestion() {
-  const course = aiActiveCourse.value
   const q = (aiFloatInput.value || '').trim()
-  if (!course || !q) return
+  if (!q) return
   aiFloatInput.value = ''
-  await sendFollowUp(course, q)
-  scrollAiToBottom()
+  await sendAssistantMessage(q)
 }
+
+async function generateQuickAiOverview() {
+  const q = aiScopeMode.value === 'overall'
+    ? (lang.value === 'en' ? 'Summarize my current overall admission outlook, recent changes, and Band A strategy.' : '请结合我当前的整体成绩与最近变动，总结录取形势与 Band A 排位建议。')
+    : (lang.value === 'en' ? `Analyze my selected programme(s) (${aiSelectedCodes.value.join(', ')}) and suggest score-upgrade priorities.` : `请针对我勾选的课程（${aiSelectedCodes.value.join('、')}）给出具体的追分科目优先级与排位建议。`)
+  await sendAssistantMessage(q)
+}
+
+async function onPersonalityToggle() {
+  const prevEligible = eligibleItems.value.length
+  await runAll()
+  const nextEligible = eligibleItems.value.length
+  const stateTxt = usePersonality.value ? '开启六型人格匹配' : '关闭六型人格匹配'
+  simSummary.value = {
+    headline: `${stateTxt}后，当前合资格课程 ${nextEligible} 个（变动 ${nextEligible - prevEligible >= 0 ? '+' : ''}${nextEligible - prevEligible}）`,
+    statusChanges: []
+  }
+}
+
 const aiLoading = reactive({})
 const chatOpen = reactive({})
 const chatHistories = reactive({})
@@ -2487,7 +2748,7 @@ onMounted(bootstrapApp)
   background: #ffffff;
   border: 1px solid #e2edf5;
   border-top: 4px solid transparent;
-  border-image: linear-gradient(90deg, #f28482 0%, #8e8bb2 50%, #3da5d9 100%) 1;
+  border-image: linear-gradient(90deg, #f28482 0%, #ffffff 50%, #3da5d9 100%) 1;
   border-radius: 14px;
   padding: 20px 24px;
   margin-bottom: 18px;
@@ -2848,7 +3109,7 @@ onMounted(bootstrapApp)
   background: #e2e8f0;
   color: #334155;
 }
-.badge.safe { background: #e6f7ef; color: #15803d; }
+.badge.safe { background: #e6f7ef; color: #1f7fb0; }
 .badge.borderline { background: #fff2f2; color: #d96260; }
 .badge.below_target, .badge.ineligible { background: #fee2e2; color: #b91c1c; }
 .badge.orange-soft { background: #fff2f2; color: #e06765; border: 1px solid #f7b8b6; }
@@ -3202,9 +3463,9 @@ onMounted(bootstrapApp)
 
 .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .user-bar { display: flex; align-items: center; gap: 8px; }
-.user-badge { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.user-badge { background: #eef8fd; color: #1f7fb0; border: 1px solid #c5e4f5; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .btn.sm { padding: 5px 10px; font-size: 12px; }
-.btn.primary-outline { background: #fff; color: #1d4ed8; border: 1px solid #93c5fd; }
+.btn.primary-outline { background: #fff; color: #1f7fb0; border: 1px solid #9ecce8; }
 .btn.danger-outline { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
 
 .saved-profiles-box { margin: 12px 0; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
@@ -3215,7 +3476,7 @@ onMounted(bootstrapApp)
 .saved-chip { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 8px; font-size: 12.5px; }
 .saved-chip.active { border-color: #3da5d9; background: #f0f9ff; }
 .saved-name-btn { background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: #1e293b; padding: 0 4px 0 0; font-size: 12.5px; }
-.default-tag { background: #dcfce7; color: #166534; font-size: 11px; padding: 1px 6px; border-radius: 999px; font-weight: 600; }
+.default-tag { background: #e8f5fc; color: #1f7fb0; font-size: 11px; padding: 1px 6px; border-radius: 999px; font-weight: 600; }
 .saved-meta { color: #64748b; font-size: 11.5px; }
 .chip-action { background: #f1f5f9; border: none; border-radius: 5px; padding: 2px 7px; font-size: 11.5px; cursor: pointer; color: #334155; }
 .chip-action:hover { background: #e2e8f0; }
@@ -3242,11 +3503,11 @@ onMounted(bootstrapApp)
 .detail-section h4 { margin: 0 0 8px; font-size: 13px; color: #0f172a; }
 .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .detail-tag { background: #f1f5f9; color: #1e293b; padding: 4px 9px; border-radius: 6px; font-size: 12.5px; }
-.detail-tag.alt { background: #eff6ff; color: #1d4ed8; }
+.detail-tag.alt { background: #eef8fd; color: #1f7fb0; }
 .detail-line { margin: 4px 0; font-size: 12.5px; color: #334155; }
 .muted-text { font-size: 12px; color: #94a3b8; }
 
-.admin-tab-btn { border-color: #93c5fd; color: #1d4ed8; }
+.admin-tab-btn { border-color: #9ecce8; color: #1f7fb0; }
 .admin-subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .admin-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
 .admin-form-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
@@ -3267,19 +3528,18 @@ onMounted(bootstrapApp)
 .nav-tab { background: transparent; border: none; border-radius: 8px; padding: 7px 13px; font-size: 13.5px; font-weight: 600; color: #475569; cursor: pointer; transition: all 0.15s; }
 .nav-tab:hover { background: #f1f5f9; color: #0f172a; }
 .nav-tab.active { background: #e0f2fe; color: #0369a1; box-shadow: inset 0 0 0 1px #bae6fd; }
-.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; display: inline-block; }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #3da5d9; display: inline-block; }
 .status-dot.busy { background: #f59e0b; animation: pulse 1s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 .context-strip { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
 .context-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; cursor: pointer; flex: 1; }
 .ctx-pill { background: #f1f5f9; color: #1e293b; padding: 4px 9px; border-radius: 7px; font-size: 12.5px; }
-.ctx-profile-tag { background: #dbeafe; color: #1d4ed8; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.ctx-profile-tag { background: #e6f4fc; color: #1f7fb0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .ctx-meta-tag { background: #fef3c7; color: #92400e; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .context-actions { display: flex; align-items: center; gap: 6px; }
 
-.drawer-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42); z-index: 900; display: flex; justify-content: flex-end; }
-.drawer-panel { width: 100%; max-width: 460px; height: 100%; background: #fff; box-shadow: -8px 0 30px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; }
+.course-detail-modal { max-width: 680px !important; }
 .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
 .drawer-head h3 { margin: 0; font-size: 16px; color: #0f172a; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 18px; }
@@ -3305,72 +3565,55 @@ onMounted(bootstrapApp)
 .lang-btn:hover { color: #0f172a; }
 .lang-btn.active { background: #fff; color: #0284c7; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
 
+
 /* =========================================================================
-   Aurora Gradient Redesign (Sky → Indigo → Violet + Coral Accent)
+   Soft Brand Gradient Theme: Sky Blue (#3DA5D9) + White (#FFFFFF) + Coral (#F28482)
+   浅淡不抢眼，无黑底激活按钮，左右分割 + 收缩图标浮窗 + AI 助手上拉抽屉
    ========================================================================= */
 :global(body) {
-  background: radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.11), transparent 36%),
-              radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.10), transparent 38%),
-              radial-gradient(circle at 75% 88%, rgba(242, 132, 130, 0.09), transparent 40%),
-              linear-gradient(180deg, #f5f8ff 0%, #f8fafc 52%, #fdf7f8 100%) !important;
+  background: linear-gradient(135deg, #f3f9fd 0%, #ffffff 52%, #fff6f5 100%) !important;
+  color: #1e293b;
   min-height: 100vh;
 }
 
 .app-shell {
-  max-width: 1200px;
-  padding: 18px 18px 84px;
+  max-width: 1320px;
+  padding: 14px 16px 88px;
 }
 
-/* Navbar */
+/* 顶栏 */
 .top-navbar {
-  background: rgba(255, 255, 255, 0.86) !important;
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(203, 213, 225, 0.72) !important;
-  border-radius: 16px !important;
-  padding: 10px 16px !important;
-  box-shadow: 0 10px 28px -12px rgba(79, 70, 229, 0.14) !important;
+  background: linear-gradient(90deg, rgba(244, 250, 254, 0.94) 0%, rgba(255, 255, 255, 0.96) 55%, rgba(255, 247, 246, 0.94) 100%) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid #e3eef6 !important;
+  border-radius: 14px !important;
+  padding: 8px 16px !important;
+  margin-bottom: 14px !important;
+  box-shadow: 0 4px 16px -8px rgba(61, 165, 217, 0.14) !important;
 }
 .brand-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-right: 10px;
+  margin-right: 12px;
   cursor: pointer;
   user-select: none;
 }
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 60%, #8b5cf6 100%);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
-}
-.brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+.brand-name { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; }
 .brand-r { color: #f28482; }
-.brand-p {
-  background: linear-gradient(135deg, #0284c7 0%, #6366f1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+.brand-p { color: #3da5d9; }
 .nav-tabs-wrap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .nav-tab {
-  border-radius: 10px !important;
-  padding: 7px 14px !important;
+  border-radius: 9px !important;
+  padding: 7px 13px !important;
   font-size: 13.5px;
   color: #475569;
+  background: transparent;
 }
-.nav-tab:hover { background: rgba(99, 102, 241, 0.08) !important; color: #312e81 !important; }
+.nav-tab:hover { background: #f0f8fd !important; color: #1f7fb0 !important; }
 .nav-tab.active {
-  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%) !important;
-  color: #3730a3 !important;
-  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.28) !important;
+  background: linear-gradient(135deg, #e7f5fc 0%, #fff4f3 100%) !important;
+  color: #1f7fb0 !important;
+  box-shadow: inset 0 0 0 1px #cde6f5 !important;
 }
 .tab-count {
   display: inline-block;
@@ -3378,405 +3621,637 @@ onMounted(bootstrapApp)
   padding: 1px 6px;
   border-radius: 999px;
   font-size: 11px;
-  background: rgba(99, 102, 241, 0.12);
-  color: #4338ca;
+  background: rgba(61, 165, 217, 0.12);
+  color: #1f7fb0;
 }
 
-/* Gradient Buttons */
+/* 浅淡蓝白橙按钮体系 */
 .btn {
-  border-radius: 10px;
+  border-radius: 9px;
   font-weight: 600;
-  transition: all 0.18s ease;
+  transition: all 0.16s ease;
 }
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #dbe4f0;
+  background: #ffffff;
+  border: 1px solid #dce8f2;
   color: #334155;
 }
-.ghost-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
-.grad-primary {
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #8b5cf6 100%) !important;
-  color: #fff !important;
-  border: none !important;
-  box-shadow: 0 6px 18px -4px rgba(99, 102, 241, 0.45);
+.ghost-btn:hover { background: #f5fafe; border-color: #bdd9ec; }
+.soft-brand-btn {
+  background: linear-gradient(135deg, #e6f4fc 0%, #ffffff 50%, #fdeceb 100%) !important;
+  color: #1e6f9f !important;
+  border: 1px solid #c9e2f2 !important;
 }
-.grad-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px -4px rgba(99, 102, 241, 0.55); }
-.grad-sky {
-  background: linear-gradient(135deg, #0284c7 0%, #3b82f6 100%) !important;
-  color: #fff !important;
-  border: none !important;
-  box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.35);
+.soft-brand-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #d9effb 0%, #fffaf9 50%, #fce1df 100%) !important;
+  border-color: #9ecce8 !important;
 }
-.grad-ai {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%) !important;
-  color: #fff !important;
+.soft-sky-btn {
+  background: linear-gradient(135deg, #3da5d9 0%, #5bb6e3 100%) !important;
+  color: #ffffff !important;
   border: none !important;
-  box-shadow: 0 6px 16px -4px rgba(139, 92, 246, 0.45);
 }
-.grad-ai:hover:not(:disabled) { transform: translateY(-1px); }
+.soft-sky-btn:hover:not(:disabled) { opacity: 0.92; }
 .btn-ai-pill {
   margin-left: 6px;
-  background: linear-gradient(135deg, #eef2ff 0%, #fae8ff 100%);
-  color: #6d28d9;
-  border: 1px solid #ddd6fe;
+  background: linear-gradient(135deg, #eef8fd 0%, #fff4f3 100%);
+  color: #217eb0;
+  border: 1px solid #cfe6f5;
 }
 .btn-ai-pill:hover {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: #fff;
-  border-color: transparent;
+  background: linear-gradient(135deg, #dff2fc 0%, #fde8e6 100%);
+  border-color: #a6d3ec;
+}
+.mode-pill.active, .preset-pill.active {
+  background: linear-gradient(135deg, #e7f5fc 0%, #fff3f2 100%) !important;
+  color: #1f7fb0 !important;
+  border-color: #b7dcf2 !important;
 }
 
-/* 3-Section Split Bento Inputs */
-.bento-inputs {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr auto;
-  gap: 12px;
-  margin-bottom: 16px;
-  align-items: stretch;
-}
-.bento-card {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 14px;
-  padding: 12px 14px;
-  cursor: pointer;
-  transition: all 0.18s ease;
+/* 左右分割工作台 */
+.workspace-split {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
-  position: relative;
-  overflow: hidden;
+  align-items: flex-start;
+  gap: 14px;
 }
-.bento-card::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 3px;
+.control-sidebar {
+  width: 296px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 66px;
+  max-height: calc(100vh - 84px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(246, 251, 255, 0.95) 0%, rgba(255, 255, 255, 0.97) 58%, rgba(255, 248, 247, 0.95) 100%);
+  border: 1px solid #e2edf5;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px -12px rgba(61, 165, 217, 0.16);
+  transition: width 0.2s ease;
 }
-.bento-grades::before { background: linear-gradient(90deg, #0ea5e9, #6366f1); }
-.bento-prefs::before { background: linear-gradient(90deg, #14b8a6, #0ea5e9); }
-.bento-personality::before { background: linear-gradient(90deg, #f28482, #8b5cf6); }
-.bento-card:hover {
-  transform: translateY(-2px);
-  border-color: #c7d2fe;
-  box-shadow: 0 12px 24px -12px rgba(99, 102, 241, 0.22);
+.control-sidebar.collapsed {
+  width: 54px;
+  overflow: visible;
+  background: rgba(255, 255, 255, 0.95);
 }
-.bento-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.bento-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.bento-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.dot-indigo { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
-.dot-sky { background: linear-gradient(135deg, #14b8a6, #0284c7); }
-.dot-coral { background: linear-gradient(135deg, #f28482, #8b5cf6); }
-.bento-title { font-size: 13px; font-weight: 700; color: #1e293b; }
-.bento-badge {
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 左侧展开态头部 & 三段手风琴抽屉 */
+.sidebar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e6f0f7;
+}
+.sidebar-top-left { display: flex; align-items: center; gap: 6px; }
+.sidebar-heading { font-size: 13.5px; font-weight: 700; color: #1e293b; }
+.sidebar-count {
   font-size: 11px;
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 999px;
-  background: #eef2ff;
-  color: #4338ca;
+  background: #eaf6fc;
+  color: #1f7fb0;
 }
-.bento-edit-btn {
-  border: none;
-  background: #f8fafc;
-  color: #4f46e5;
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
+.sidebar-top-actions { display: flex; align-items: center; gap: 5px; }
+.icon-toggle-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid #dce8f2;
+  background: #fff;
+  color: #475569;
+  font-size: 14px;
   cursor: pointer;
-}
-.bento-edit-btn:hover { background: #eef2ff; }
-.bento-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.ctx-pill { background: #f1f5f9; color: #1e293b; padding: 3px 8px; border-radius: 7px; font-size: 12px; }
-.sky-pill { background: #e0f2fe; color: #0369a1; }
-.violet-pill { background: #f3e8ff; color: #6b21a8; }
-.coral-pill { background: #fff1f2; color: #be123c; }
-.bento-cta { display: flex; align-items: stretch; }
-.recalc-big {
-  padding: 0 18px;
-  font-size: 13.5px;
-  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.icon-toggle-btn:hover { background: #f0f8fd; color: #1f7fb0; }
+
+.acc-section { border-bottom: 1px solid #ecf2f7; }
+.acc-section:last-child { border-bottom: none; }
+.acc-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  text-align: left;
+}
+.acc-header:hover { background: rgba(61, 165, 217, 0.05); }
+.acc-title-wrap { display: flex; align-items: center; gap: 7px; }
+.bento-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dot-sky { background: #3da5d9; }
+.dot-blend { background: linear-gradient(135deg, #3da5d9, #f28482); }
+.dot-coral { background: #f28482; }
+.acc-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.acc-sub.on-dot { background: #fef1f0; color: #d95b59; }
+.acc-arrow { color: #94a3b8; font-size: 12px; }
+.acc-body { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.mini-sub-title { font-size: 11.5px; font-weight: 600; color: #64748b; }
+.compact-presets { gap: 5px; }
+.sm-pill { padding: 3px 8px !important; font-size: 11.5px !important; }
+
+/* DSE 添加严格单行 */
+.add-subject-one-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.one-row-subj {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px !important;
+  font-size: 12px !important;
+}
+.one-row-grade {
+  width: 62px;
+  flex-shrink: 0;
+  padding: 5px 4px !important;
+  font-size: 12px !important;
+}
+.one-row-add {
+  flex-shrink: 0;
+  padding: 5px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.2;
+}
+.sidebar-grades-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  min-height: 46px;
+}
+.compact-chip { padding: 6px 7px !important; border-radius: 8px !important; }
+.compact-chip .subj-name { font-size: 11.5px; }
+.acc-footer-row { display: flex; justify-content: flex-end; }
+.muted-link { color: #94a3b8 !important; font-size: 11.5px !important; }
+.compact-priorities { gap: 5px; }
+.compact-toggle { font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sidebar-trait-list { display: flex; flex-direction: column; gap: 6px; }
+.compact-trait { padding: 6px 8px !important; font-size: 12px !important; }
+
+/* 左侧收缩态：一列图标 + 右侧轻量浮窗 */
+.icon-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 6px;
+}
+.rail-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.rail-btn:hover { background: #eef7fc; color: #1f7fb0; }
+.rail-btn.active {
+  background: linear-gradient(135deg, #e7f5fc 0%, #fff3f2 100%);
+  color: #1f7fb0;
+  border-color: #c2e0f2;
+}
+.rail-btn.expand-btn { font-size: 15px; font-weight: 700; color: #64748b; }
+.rail-btn.recalc-rail-btn { margin-top: 4px; color: #3da5d9; background: #f2f9fd; border-color: #d7ebf7; }
+.rail-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #3da5d9;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rail-popover {
+  position: absolute;
+  top: 0;
+  left: 62px;
+  width: 310px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #d9e8f3;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px -10px rgba(30, 41, 59, 0.18);
+  z-index: 350;
+}
+.rail-popover-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eaf1f7;
+  background: linear-gradient(90deg, #f3fafe 0%, #ffffff 60%, #fff6f5 100%);
+  font-size: 13.5px;
+  color: #1e293b;
+}
+.rail-popover-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-/* Glass Cards & Programme Rows */
+/* 右侧主卡片与课程行 */
 .glass-card {
-  background: rgba(255, 255, 255, 0.9) !important;
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.88) !important;
-  border-radius: 16px !important;
-  padding: 18px 20px !important;
-  box-shadow: 0 12px 32px -16px rgba(79, 70, 229, 0.12) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid #e3eef6 !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  box-shadow: 0 6px 20px -12px rgba(61, 165, 217, 0.12) !important;
 }
-.prog-list { display: flex; flex-direction: column; gap: 10px; }
+.prog-list { display: flex; flex-direction: column; gap: 9px; }
 .prog-item {
-  border: 1px solid #e5eaf3 !important;
-  border-radius: 13px !important;
+  border: 1px solid #e6eff6 !important;
+  border-radius: 12px !important;
   background: #ffffff;
-  transition: all 0.16s ease;
+  transition: all 0.15s ease;
   cursor: pointer;
 }
 .prog-item:hover {
-  border-color: #a5b4fc !important;
-  box-shadow: 0 8px 22px -12px rgba(99, 102, 241, 0.28);
-  transform: translateY(-1px);
+  border-color: #b7dcf2 !important;
+  box-shadow: 0 6px 16px -10px rgba(61, 165, 217, 0.25);
 }
-.prog-header { padding: 12px 14px !important; }
+.ai-checked-row {
+  border-color: #a6d3ec !important;
+  background: linear-gradient(90deg, #f6fbfe 0%, #ffffff 65%, #fff9f8 100%) !important;
+}
+.course-check {
+  width: 15px;
+  height: 15px;
+  accent-color: #3da5d9;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.prog-header { padding: 11px 13px !important; }
 .rank-num {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  padding: 2px 7px;
-  border-radius: 8px;
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 7px;
   background: #f1f5f9;
   color: #475569;
   font-weight: 700;
   font-size: 12px;
 }
 .rank-num.top3 {
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #e5f4fc 0%, #fdebe9 100%);
+  color: #1f7fb0;
+  border: 1px solid #cde4f3;
 }
 .prog-name-txt { font-weight: 500; color: #0f172a; }
-.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; }
+.table-wrap { overflow-x: auto; border-radius: 11px; border: 1px solid #e3edf5; background: #fff; }
 .clickable-row { cursor: pointer; transition: background 0.14s; }
-.clickable-row:hover { background: #f5f7ff !important; }
+.clickable-row:hover { background: #f6fbfe !important; }
 .compact-table th, .compact-table td { padding: 7px 9px !important; font-size: 12px !important; }
 
-/* Mode / Preset Pills (Soft Gradient Active, Zero Black) */
-.mode-pill.active, .preset-pill.active {
-  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%) !important;
-  color: #3730a3 !important;
-  border-color: #a5b4fc !important;
-}
-
-/* Drawers (Segmented Input Drawer + Course Detail Drawer) */
-.drawer-mask { backdrop-filter: blur(4px); background: rgba(15, 23, 42, 0.36) !important; }
-.drawer-panel {
-  border-left: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 18px 0 0 18px;
-  overflow: hidden;
-}
-.drawer-panel.wide-drawer { max-width: 580px; }
+/* 居中弹窗视觉（无任何侧拉栏） */
+.modal-mask { backdrop-filter: blur(3px); background: rgba(15, 23, 42, 0.30) !important; }
+.modal-card.course-detail-modal .modal-body { max-height: 70vh; }
 .grad-head {
-  background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 55%, #fdf2f8 100%);
-  border-bottom: 1px solid #e2e8f0;
-}
-.drawer-seg-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 10px 16px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-}
-.seg-tab {
-  border: 1px solid transparent;
-  background: transparent;
-  color: #475569;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 7px 8px;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.seg-tab:hover { background: #eef2ff; color: #3730a3; }
-.seg-tab.active {
-  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%);
-  color: #3730a3;
-  border-color: #a5b4fc;
+  background: linear-gradient(90deg, #eff8fd 0%, #ffffff 58%, #fff4f3 100%);
+  border-bottom: 1px solid #e3edf5;
 }
 .detail-head-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.detail-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.detail-kpi {
-  border-radius: 12px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border: 1px solid transparent;
-}
-.kpi-indigo { background: linear-gradient(135deg, #eef2ff, #e0e7ff); border-color: #c7d2fe; }
-.kpi-sky { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-color: #bae6fd; }
-.kpi-violet { background: linear-gradient(135deg, #f5f3ff, #ede9fe); border-color: #ddd6fe; }
-.kpi-coral { background: linear-gradient(135deg, #fff1f2, #ffe4e6); border-color: #fecdd3; }
-.kpi-label { font-size: 11px; color: #475569; font-weight: 600; }
-.kpi-val { font-size: 15px; color: #0f172a; }
+.detail-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.detail-kpi { border-radius: 11px; padding: 10px 11px; display: flex; flex-direction: column; gap: 3px; border: 1px solid #e3edf5; }
+.kpi-sky { background: linear-gradient(135deg, #f2f9fd, #ffffff); border-color: #d3e9f7; }
+.kpi-white { background: #ffffff; border-color: #e2e8f0; }
+.kpi-coral { background: linear-gradient(135deg, #fff6f5, #ffffff); border-color: #f9d8d6; }
+.kpi-label { font-size: 11px; color: #64748b; font-weight: 600; }
+.kpi-val { font-size: 14.5px; color: #0f172a; }
 .between-foot { justify-content: space-between !important; }
 
-/* Floating AI Advisor Widget */
+/* 右下角实时差异气泡 + AI 助手上拉抽屉 */
 .ai-float-anchor {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: 20px;
+  bottom: 18px;
   z-index: 950;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 12px;
+  gap: 10px;
 }
-.ai-fab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 18px;
-  border-radius: 999px;
-  border: none;
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #8b5cf6 100%);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.55);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-.ai-fab:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 32px -6px rgba(99, 102, 241, 0.65);
-}
-.ai-fab-icon { font-size: 15px; }
-.ai-float-window {
-  width: 400px;
+
+/* 实时变动对话框气泡 */
+.diff-dialog-bubble {
+  width: 340px;
   max-width: calc(100vw - 28px);
-  height: 550px;
-  max-height: calc(100vh - 110px);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(199, 210, 254, 0.9);
-  border-radius: 18px;
-  box-shadow: 0 22px 50px -12px rgba(49, 46, 129, 0.28);
+  background: linear-gradient(135deg, #f5fbfe 0%, #ffffff 55%, #fff7f6 100%);
+  border: 1px solid #cce3f2;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px -10px rgba(61, 165, 217, 0.24);
+  overflow: hidden;
+  animation: fadeUpIn 0.2s ease;
+}
+@keyframes fadeUpIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.diff-bubble-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px 4px;
+}
+.diff-bubble-title { font-size: 12px; font-weight: 700; color: #1f7fb0; }
+.sm-x { font-size: 16px !important; padding: 0 4px; }
+.diff-bubble-body { padding: 2px 12px 8px; font-size: 12.5px; color: #334155; line-height: 1.5; }
+.diff-main-line { font-weight: 600; color: #1e293b; }
+.diff-sub-line { margin-top: 3px; font-size: 12px; color: #64748b; }
+.diff-pull-btn {
+  width: 100%;
+  border: none;
+  border-top: 1px solid #e4eff7;
+  background: linear-gradient(90deg, #eaf6fc 0%, #ffffff 50%, #fef0ef 100%);
+  color: #1f7fb0;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: center;
+}
+.diff-pull-btn:hover { background: linear-gradient(90deg, #ddf0fa 0%, #fffaf9 50%, #fde5e3 100%); }
+
+/* AI 助手上拉抽屉 */
+.ai-pullup-drawer {
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  height: 470px;
+  max-height: calc(100vh - 96px);
+  background: #ffffff;
+  border: 1px solid #d4e6f3;
+  border-radius: 16px;
+  box-shadow: 0 18px 44px -12px rgba(30, 41, 59, 0.22);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: height 0.2s ease;
+}
+.ai-pullup-drawer.tall { height: 74vh; }
+.ai-pull-handle {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 3px;
+  background: linear-gradient(90deg, #eef8fd 0%, #ffffff 50%, #fff4f3 100%);
+  cursor: pointer;
+}
+.pull-bar {
+  width: 42px;
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
 }
 .ai-float-head {
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #8b5cf6 100%);
-  color: #fff;
-  padding: 13px 16px;
+  background: linear-gradient(90deg, #eef8fd 0%, #ffffff 52%, #fff4f3 100%);
+  color: #1e293b;
+  padding: 6px 14px 10px;
+  border-bottom: 1px solid #e4eff7;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
 }
-.ai-float-title { font-size: 14.5px; font-weight: 700; }
-.ai-float-sub { font-size: 11.5px; opacity: 0.9; margin-top: 2px; }
-.ai-head-actions { display: flex; align-items: center; gap: 6px; }
+.ai-float-title { font-size: 14.5px; font-weight: 700; color: #1e293b; }
+.ai-float-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+.ai-head-actions { display: flex; align-items: center; gap: 5px; }
 .ai-head-btn {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  border: 1px solid #d6e6f2;
+  background: #ffffff;
+  color: #475569;
   font-size: 11.5px;
   padding: 3px 8px;
   border-radius: 7px;
   cursor: pointer;
 }
-.ai-head-btn:hover { background: rgba(255, 255, 255, 0.28); }
-.ai-head-btn.close-x { font-size: 16px; line-height: 1; padding: 2px 7px; }
-.ai-course-bar {
-  padding: 10px 12px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+.ai-head-btn:hover { background: #f2f9fd; color: #1f7fb0; }
+.ai-head-btn.close-x { font-size: 15px; line-height: 1; padding: 2px 7px; }
+
+.ai-context-bar {
+  padding: 8px 12px;
+  background: #fafdff;
+  border-bottom: 1px solid #e8f0f6;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
-.ai-course-select {
-  width: 100%;
-  padding: 6px 9px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
+.ai-mode-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.ai-mode-pill {
+  border: 1px solid #dce8f2;
   background: #fff;
-  font-size: 12.5px;
-  color: #1e293b;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.ai-course-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
-.ai-score-mini { color: #475569; font-weight: 600; }
+.ai-mode-pill.active {
+  background: linear-gradient(135deg, #e7f5fc 0%, #fff3f2 100%);
+  color: #1f7fb0;
+  border-color: #b7dcf2;
+}
+.ai-manual-code-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.ai-code-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #d5e4f0;
+  border-radius: 7px;
+  font-size: 11.5px;
+  outline: none;
+}
+.ai-code-input:focus { border-color: #3da5d9; }
+.ai-selected-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ai-code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eaf6fc;
+  color: #1f7fb0;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ai-chip-x {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+}
+.ai-inline-diff {
+  font-size: 11.5px;
+  color: #475569;
+  background: #fff8f7;
+  border: 1px solid #f8dedc;
+  border-radius: 7px;
+  padding: 5px 8px;
+  line-height: 1.45;
+}
+
 .ai-float-messages {
   flex: 1;
   overflow-y: auto;
   padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: #fcfdff;
+  gap: 9px;
+  background: #ffffff;
 }
 .ai-empty-state {
   margin: auto 0;
   text-align: center;
-  padding: 16px 12px;
+  padding: 14px 10px;
   color: #64748b;
   font-size: 12.5px;
   line-height: 1.6;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .float-msg { display: flex; }
 .float-msg.user { justify-content: flex-end; }
 .float-msg.assistant { justify-content: flex-start; }
 .float-bubble {
   max-width: 86%;
-  padding: 9px 12px;
-  border-radius: 13px;
+  padding: 8px 12px;
+  border-radius: 12px;
   font-size: 12.8px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
 }
 .float-msg.user .float-bubble {
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #e7f5fc 0%, #fff2f1 100%);
+  color: #1e293b;
+  border: 1px solid #cce3f2;
   border-bottom-right-radius: 4px;
 }
 .float-msg.assistant .float-bubble {
-  background: #f1f5f9;
+  background: #f8fafc;
   color: #1e293b;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6edf4;
   border-bottom-left-radius: 4px;
 }
-.float-bubble.typing { color: #6366f1; font-style: italic; }
+.float-bubble.typing { color: #3da5d9; font-style: italic; }
 .ai-float-quick {
   padding: 6px 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   border-top: 1px solid #f1f5f9;
-  background: #fff;
+  background: #fafdff;
 }
 .ai-float-input-row {
   display: flex;
   gap: 6px;
-  padding: 10px 12px;
-  border-top: 1px solid #e2e8f0;
-  background: #fff;
+  padding: 9px 12px;
+  border-top: 1px solid #e6eff6;
+  background: #ffffff;
 }
 .ai-float-input {
   flex: 1;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 8px 11px;
+  border: 1px solid #d5e4f0;
+  border-radius: 9px;
+  padding: 7px 10px;
   font-size: 13px;
   outline: none;
 }
-.ai-float-input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12); }
-.ai-send-btn { padding: 8px 14px; font-size: 13px; }
+.ai-float-input:focus { border-color: #3da5d9; }
+.ai-send-btn { padding: 7px 14px; font-size: 13px; }
 
-@media (max-width: 960px) {
-  .bento-inputs { grid-template-columns: 1fr; }
+/* 底部常驻 AI 助手按钮（浅淡蓝白橙渐变） */
+.ai-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid #c9e2f2;
+  background: linear-gradient(135deg, #eaf6fc 0%, #ffffff 52%, #fef0ef 100%);
+  color: #1f7fb0;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px -8px rgba(61, 165, 217, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.ai-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px rgba(61, 165, 217, 0.45);
+}
+.ai-fab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3da5d9 0%, #f28482 100%);
+}
+.ai-fab-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f28482;
+  color: #fff;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 920px) {
+  .workspace-split { flex-direction: column; }
+  .control-sidebar, .control-sidebar.collapsed { width: 100%; position: static; max-height: none; }
+  .icon-rail { flex-direction: row; justify-content: space-around; }
+  .rail-popover { position: fixed; left: 14px; right: 14px; top: 76px; width: auto; }
   .detail-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
