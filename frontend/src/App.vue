@@ -85,7 +85,7 @@
                 <span>{{ t('secGrades') }}</span>
                 <span class="acc-sub">{{ subjectList.length }}{{ t('subjectsUnit') }}</span>
               </span>
-              <span class="acc-arrow">{{ accOpen.grades ? '▾' : '▸' }}</span>
+              <span class="acc-arrow"><svg v-if="accOpen.grades" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
             </button>
             <div v-show="accOpen.grades" class="acc-body">
               <div class="preset-bar compact-presets">
@@ -102,7 +102,7 @@
                       tabindex="0"
                       @mouseenter="openTip('preset_side_' + p.id)"
                       @click.stop="toggleTip('preset_side_' + p.id)"
-                    >!</span>
+                    >?</span>
                   </button>
                   <span v-if="activeTip === 'preset_side_' + p.id" class="info-tip-pop">{{ presetTip(p) }}</span>
                 </span>
@@ -150,7 +150,7 @@
                 <span>{{ t('secPrefs') }}</span>
                 <span v-if="selectedTopPriorities.length" class="acc-sub">{{ selectedTopPriorities.length }}/3</span>
               </span>
-              <span class="acc-arrow">{{ accOpen.prefs ? '▾' : '▸' }}</span>
+              <span class="acc-arrow"><svg v-if="accOpen.prefs" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
             </button>
             <div v-show="accOpen.prefs" class="acc-body">
               <div class="mini-sub-title">{{ t('workPrioritiesTitle') }}</div>
@@ -174,7 +174,7 @@
               <div class="mini-sub-title with-tip-row" style="margin-top:8px;">
                 <span>{{ t('disciplinePrompt') }}</span>
                 <span class="info-tip-wrap" @mouseleave="closeTip('disc_side')">
-                  <button type="button" class="info-dot" @mouseenter="openTip('disc_side')" @click.stop="toggleTip('disc_side')">!</button>
+                  <button type="button" class="info-dot" @mouseenter="openTip('disc_side')" @click.stop="toggleTip('disc_side')">?</button>
                   <span v-if="activeTip === 'disc_side'" class="info-tip-pop">{{ t('disciplinePromptTip') }}</span>
                 </span>
               </div>
@@ -197,7 +197,7 @@
                 <span>{{ t('secPersonality') }}</span>
                 <span v-if="usePersonality" class="acc-sub on-dot">ON</span>
               </span>
-              <span class="acc-arrow">{{ accOpen.personality ? '▾' : '▸' }}</span>
+              <span class="acc-arrow"><svg v-if="accOpen.personality" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
             </button>
             <div v-show="accOpen.personality" class="acc-body">
               <label class="personality-toggle compact-toggle">
@@ -295,7 +295,7 @@
                       tabindex="0"
                       @mouseenter="openTip('preset_rail_' + p.id)"
                       @click.stop="toggleTip('preset_rail_' + p.id)"
-                    >!</span>
+                    >?</span>
                   </button>
                   <span v-if="activeTip === 'preset_rail_' + p.id" class="info-tip-pop">{{ presetTip(p) }}</span>
                 </span>
@@ -351,7 +351,7 @@
                 <div class="mini-sub-title with-tip-row" style="margin-top:8px;">
                 <span>{{ t('disciplinePrompt') }}</span>
                 <span class="info-tip-wrap" @mouseleave="closeTip('disc_rail')">
-                  <button type="button" class="info-dot" @mouseenter="openTip('disc_rail')" @click.stop="toggleTip('disc_rail')">!</button>
+                  <button type="button" class="info-dot" @mouseenter="openTip('disc_rail')" @click.stop="toggleTip('disc_rail')">?</button>
                   <span v-if="activeTip === 'disc_rail'" class="info-tip-pop">{{ t('disciplinePromptTip') }}</span>
                 </span>
               </div>
@@ -554,7 +554,7 @@
               tabindex="0"
               @mouseenter="openTip('sort_' + m.value)"
               @click.stop="toggleTip('sort_' + m.value)"
-            >!</span>
+            >?</span>
           </button>
           <span v-if="activeTip === 'sort_' + m.value" class="info-tip-pop">{{ m.tip }}</span>
         </span>
@@ -1096,59 +1096,59 @@
 
         <div class="modal-body">
           <div class="detail-kpi-grid detail-kpi-grid-5">
-            <div class="detail-kpi kpi-sky" @mouseleave="closeTip('kpi_weighted')">
-              <div class="kpi-label-row">
+            <div class="detail-kpi kpi-sky kpi-split" @mouseleave="closeTip('kpi_weighted')">
+              <div class="kpi-left">
                 <span class="kpi-label">{{ t('colWeightedTotal') }}</span>
-                <span class="info-tip-wrap">
-                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_weighted')" @click.stop="toggleTip('kpi_weighted')">!</button>
-                  <span v-if="activeTip === 'kpi_weighted'" class="info-tip-pop kpi-pop">{{ buildWeightedExplain(detailCourse) }}</span>
-                </span>
+                <strong class="kpi-val kpi-val-lg">{{ detailCourse.weightedTotal ?? t('pendingConfig') }}</strong>
               </div>
-              <strong class="kpi-val">{{ detailCourse.weightedTotal ?? t('pendingConfig') }}</strong>
+              <span class="info-tip-wrap kpi-tip-right">
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_weighted')" @click.stop="toggleTip('kpi_weighted')">?</button>
+                <span v-if="activeTip === 'kpi_weighted'" class="info-tip-pop kpi-pop">{{ buildWeightedExplain(detailCourse) }}</span>
+              </span>
             </div>
 
-            <div class="detail-kpi kpi-white" @mouseleave="closeTip('kpi_medlq')">
-              <div class="kpi-label-row">
+            <div class="detail-kpi kpi-white kpi-split" @mouseleave="closeTip('kpi_medlq')">
+              <div class="kpi-left">
                 <span class="kpi-label">{{ t('colMedLq') }}</span>
-                <span class="info-tip-wrap">
-                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_medlq')" @click.stop="toggleTip('kpi_medlq')">!</button>
-                  <span v-if="activeTip === 'kpi_medlq'" class="info-tip-pop kpi-pop">{{ buildGapFormulaZh(detailCourse) }}</span>
-                </span>
+                <strong class="kpi-val kpi-val-lg">{{ detailCourse.median ?? '-' }} / {{ detailCourse.lowerQuartile ?? '-' }}</strong>
               </div>
-              <strong class="kpi-val">{{ detailCourse.median ?? '-' }} / {{ detailCourse.lowerQuartile ?? '-' }}</strong>
+              <span class="info-tip-wrap kpi-tip-right">
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_medlq')" @click.stop="toggleTip('kpi_medlq')">?</button>
+                <span v-if="activeTip === 'kpi_medlq'" class="info-tip-pop kpi-pop">{{ buildGapFormulaZh(detailCourse) }}</span>
+              </span>
             </div>
 
-            <div class="detail-kpi kpi-sky" @mouseleave="closeTip('kpi_sel')">
-              <div class="kpi-label-row">
+            <div class="detail-kpi kpi-sky kpi-split" @mouseleave="closeTip('kpi_sel')">
+              <div class="kpi-left">
                 <span class="kpi-label">{{ t('selectivityShort') }}</span>
-                <span class="info-tip-wrap">
-                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_sel')" @click.stop="toggleTip('kpi_sel')">!</button>
-                  <span v-if="activeTip === 'kpi_sel'" class="info-tip-pop kpi-pop">{{ buildSelectivityFormulaZh(detailCourse) }}</span>
-                </span>
+                <strong class="kpi-val kpi-val-lg">{{ detailCourse.selectivityPct != null ? Math.round(detailCourse.selectivityPct) + '%' : '-' }}</strong>
               </div>
-              <strong class="kpi-val">{{ detailCourse.selectivityPct != null ? Math.round(detailCourse.selectivityPct) + '%' : '-' }}</strong>
+              <span class="info-tip-wrap kpi-tip-right">
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_sel')" @click.stop="toggleTip('kpi_sel')">?</button>
+                <span v-if="activeTip === 'kpi_sel'" class="info-tip-pop kpi-pop">{{ buildSelectivityFormulaZh(detailCourse) }}</span>
+              </span>
             </div>
 
-            <div class="detail-kpi kpi-coral" @mouseleave="closeTip('kpi_match')">
-              <div class="kpi-label-row">
+            <div class="detail-kpi kpi-coral kpi-split" @mouseleave="closeTip('kpi_match')">
+              <div class="kpi-left">
                 <span class="kpi-label">{{ t('matchShort') }}</span>
-                <span class="info-tip-wrap">
-                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_match')" @click.stop="toggleTip('kpi_match')">!</button>
-                  <span v-if="activeTip === 'kpi_match'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildMatchFormulaZh(detailCourse) }}</span>
-                </span>
+                <strong class="kpi-val kpi-val-lg">{{ detailCourse.compositeRankScore ?? '-' }}</strong>
               </div>
-              <strong class="kpi-val">{{ detailCourse.compositeRankScore ?? '-' }}</strong>
+              <span class="info-tip-wrap kpi-tip-right">
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_match')" @click.stop="toggleTip('kpi_match')">?</button>
+                <span v-if="activeTip === 'kpi_match'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildMatchFormulaZh(detailCourse) }}</span>
+              </span>
             </div>
 
-            <div class="detail-kpi kpi-white" @mouseleave="closeTip('kpi_pers')">
-              <div class="kpi-label-row">
+            <div class="detail-kpi kpi-white kpi-split" @mouseleave="closeTip('kpi_pers')">
+              <div class="kpi-left">
                 <span class="kpi-label">{{ t('personalityFitShort') }}</span>
-                <span class="info-tip-wrap">
-                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_pers')" @click.stop="toggleTip('kpi_pers')">!</button>
-                  <span v-if="activeTip === 'kpi_pers'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildPersonalityExplain(detailCourse) }}</span>
-                </span>
+                <strong class="kpi-val kpi-val-lg">{{ detailCourse.personalityFitPct != null ? Math.round(detailCourse.personalityFitPct) + '%' : '-' }}</strong>
               </div>
-              <strong class="kpi-val">{{ detailCourse.personalityFitPct != null ? Math.round(detailCourse.personalityFitPct) + '%' : '-' }}</strong>
+              <span class="info-tip-wrap kpi-tip-right">
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_pers')" @click.stop="toggleTip('kpi_pers')">?</button>
+                <span v-if="activeTip === 'kpi_pers'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildPersonalityExplain(detailCourse) }}</span>
+              </span>
             </div>
           </div>
 
@@ -1156,7 +1156,7 @@
             <div class="formula-title with-tip-row" @mouseleave="closeTip('formula_rule')">
               <span>{{ t('formulaRuleLabel') }}：{{ lz(detailCourse.calculationMethodName) }}</span>
               <span class="info-tip-wrap">
-                <button type="button" class="info-dot" @mouseenter="openTip('formula_rule')" @click.stop="toggleTip('formula_rule')">!</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('formula_rule')" @click.stop="toggleTip('formula_rule')">?</button>
                 <span v-if="activeTip === 'formula_rule'" class="info-tip-pop kpi-pop">{{ t('formulaOrderNote') }}</span>
               </span>
             </div>
@@ -1212,8 +1212,7 @@
             <div class="official-info-head">
               <span class="official-info-title">{{ t('officialInfoTitle') }}</span>
               <a
-                v-if="officialInfoData && officialInfoData.officialUrl"
-                :href="officialInfoData.officialUrl"
+                :href="(officialInfoData && officialInfoData.officialUrl) || buildJupasOfficialUrl(detailCourse)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="official-ext-link"
@@ -1711,30 +1710,63 @@ function onToggleAiSpecify() {
   aiScopeMode.value = aiSpecifyOpen.value ? 'selected' : 'overall'
 }
 
-async function loadOfficialInfo(jupasCode) {
-  const code = String(jupasCode || '').trim().toUpperCase()
+function buildJupasOfficialUrl(item) {
+  const apiLang = lang.value === 'en' ? 'en' : 'tc'
+  const code = String(item?.jupasCode || '').trim().toUpperCase()
+  if (!code) return `https://www.jupas.edu.hk/${apiLang}/programmes-offered/`
+  const inst = String(item?.institution || '').trim().toUpperCase()
+  const instMap = {
+    CITYU: 'cityu', HKBU: 'hkbu', LU: 'ln', LN: 'ln', CUHK: 'cuhk',
+    EDUHK: 'eduhk', POLYU: 'polyu', HKUST: 'hkust', HKU: 'hku', HKMU: 'hkmu', SSSDP: 'sssdp'
+  }
+  let slug = instMap[inst] || ''
+  if (!slug) {
+    if (code.startsWith('JS1')) slug = 'cityu'
+    else if (code.startsWith('JS2')) slug = 'hkbu'
+    else if (code.startsWith('JS3')) slug = 'polyu'
+    else if (code.startsWith('JS4')) slug = 'cuhk'
+    else if (code.startsWith('JS5')) slug = 'hkust'
+    else if (code.startsWith('JS6')) slug = 'hku'
+    else if (code.startsWith('JS7')) slug = 'ln'
+    else if (code.startsWith('JS8')) slug = 'eduhk'
+    else if (code.startsWith('JS9')) slug = 'hkmu'
+    else if (code.startsWith('JSS')) slug = 'sssdp'
+  }
+  return slug
+    ? `https://www.jupas.edu.hk/${apiLang}/programme/${slug}/${code}/`
+    : `https://www.jupas.edu.hk/${apiLang}/programmes-offered/`
+}
+
+async function loadOfficialInfo(item) {
+  const code = String(item?.jupasCode || '').trim().toUpperCase()
   if (!code) return
   const apiLang = lang.value === 'en' ? 'en' : 'tc'
+  const fallbackUrl = buildJupasOfficialUrl(item)
   const cacheKey = `${code}_${apiLang}`
   if (officialInfoCache.has(cacheKey)) {
     officialInfoData.value = officialInfoCache.get(cacheKey)
     return
   }
   officialInfoLoading.value = true
-  officialInfoData.value = null
+  officialInfoData.value = { jupasCode: code, officialUrl: fallbackUrl, fields: [], summary: '', tuitionFee: '', programmeWebsite: '', dbRemark: '' }
   try {
     const res = await jupasApi.officialInfo(code, apiLang)
     const data = res?.data || res || null
     if (data) {
-      officialInfoCache.set(cacheKey, data)
-      officialInfoData.value = data
+      const merged = { ...data, officialUrl: data.officialUrl || fallbackUrl }
+      if (merged.fetchedLive) {
+        officialInfoCache.set(cacheKey, merged)
+      }
+      officialInfoData.value = merged
     }
   } catch (e) {
     officialInfoData.value = {
       jupasCode: code,
-      officialUrl: '',
+      officialUrl: fallbackUrl,
       fields: [],
       summary: '',
+      tuitionFee: '',
+      programmeWebsite: '',
       dbRemark: ''
     }
   } finally {
@@ -1747,7 +1779,7 @@ function openDetailDrawer(item) {
   formulaDetailExpanded.value = false
   activeTip.value = null
   if (item && item.jupasCode) {
-    loadOfficialInfo(item.jupasCode)
+    loadOfficialInfo(item)
   }
 }
 
@@ -5061,6 +5093,90 @@ input[type="checkbox"]:focus-visible {
 .official-site-link:hover {
   text-decoration: underline;
   color: #e06765;
+}
+
+/* ==================== v7 视觉精修：极简小巧 ? 提示符、KPI 大数字左对齐、非灰偏好图标 ==================== */
+.dot-sky { background: #3da5d9 !important; }
+.dot-blend { background: #f28482 !important; }
+.dot-coral { background: #2689bd !important; }
+
+.rail-btn {
+  color: #3da5d9 !important;
+}
+.rail-btn:nth-child(3) {
+  color: #f28482 !important;
+}
+.rail-btn:hover {
+  background: rgba(61, 165, 217, 0.14) !important;
+}
+.rail-btn.active {
+  background: #3da5d9 !important;
+  color: #ffffff !important;
+}
+
+.acc-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #3da5d9;
+}
+
+/* 极简轻量 ? 提示符号（告别大圆圈感叹号） */
+.info-dot {
+  width: 13px !important;
+  height: 13px !important;
+  border: 1px solid rgba(61, 165, 217, 0.36) !important;
+  background: transparent !important;
+  color: rgba(36, 132, 181, 0.72) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  opacity: 0.78;
+}
+.info-dot:hover {
+  opacity: 1;
+  background: rgba(61, 165, 217, 0.14) !important;
+  border-color: #3da5d9 !important;
+  color: #1f7fb0 !important;
+}
+.preset-pill.active .info-dot,
+.mode-pill.active .info-dot {
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+/* KPI 卡片：左侧标签+大号数字，右侧垂直居中 ? 提示符号 */
+.detail-kpi.kpi-split {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-align: left !important;
+  padding: 11px 12px !important;
+  gap: 6px;
+}
+.kpi-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  gap: 3px;
+}
+.kpi-left .kpi-label {
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.kpi-val-lg {
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.02em;
+}
+.kpi-tip-right {
+  align-self: center;
+  flex-shrink: 0;
 }
 </style>
 
