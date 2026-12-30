@@ -1,24 +1,30 @@
 <template>
   <div class="app-shell">
-    <!-- 极简顶部导航栏：左侧功能切换，右侧推拉框入口与右上角登录区 -->
+    <!-- 极光渐变毛玻璃导航栏 -->
     <nav class="top-navbar">
       <div class="nav-left">
-        <button :class="['nav-tab', { active: activeTab === 'top20' }]" @click="activeTab = 'top20'">
-          {{ t('navTop20') }}
-        </button>
-        <button :class="['nav-tab', { active: activeTab === 'gap' }]" @click="activeTab = 'gap'">
-          {{ t('navGap') }}
-        </button>
-        <button :class="['nav-tab', { active: activeTab === 'eligible' }]" @click="activeTab = 'eligible'">
-          {{ t('navEligible') }} ({{ filteredEligibleItems.length }})
-        </button>
-        <button
-          v-if="currentUser && currentUser.role === 'ADMIN'"
-          :class="['nav-tab admin-tab-btn', { active: activeTab === 'admin' }]"
-          @click="openAdminTab"
-        >
-          {{ t('navAdmin') }}
-        </button>
+        <div class="brand-chip" @click="activeTab = 'top20'">
+          <span class="brand-mark">RP</span>
+          <span class="brand-name"><span class="brand-r">Right</span><span class="brand-p">Pick</span></span>
+        </div>
+        <div class="nav-tabs-wrap">
+          <button :class="['nav-tab', { active: activeTab === 'top20' }]" @click="activeTab = 'top20'">
+            {{ t('navTop20') }}
+          </button>
+          <button :class="['nav-tab', { active: activeTab === 'gap' }]" @click="activeTab = 'gap'">
+            {{ t('navGap') }}
+          </button>
+          <button :class="['nav-tab', { active: activeTab === 'eligible' }]" @click="activeTab = 'eligible'">
+            {{ t('navEligible') }} <span class="tab-count">{{ filteredEligibleItems.length }}</span>
+          </button>
+          <button
+            v-if="currentUser && currentUser.role === 'ADMIN'"
+            :class="['nav-tab admin-tab-btn', { active: activeTab === 'admin' }]"
+            @click="openAdminTab"
+          >
+            {{ t('navAdmin') }}
+          </button>
+        </div>
       </div>
       <div class="nav-right">
         <div class="lang-switch" role="group" aria-label="Language Switcher">
@@ -29,16 +35,13 @@
             @click="setLang(opt.code)"
           >{{ opt.label }}</button>
         </div>
-        <button class="btn sm" @click="showInputDrawer = true">
-          {{ t('gradesAndPrefs') }} ({{ subjectList.length }}{{ t('subjectsUnit') }})
-        </button>
-        <button class="btn sm" @click="showProfilesDrawer = true">
+        <button class="btn sm ghost-btn" @click="showProfilesDrawer = true">
           {{ t('savedCombos') }} ({{ savedProfiles.length }})
         </button>
         <span class="status-dot" :class="{ busy: loading }" :title="loading ? t('calculating') : t('ready')"></span>
         <div v-if="currentUser" class="user-bar">
           <span class="user-badge">{{ currentUser.username }}</span>
-          <button class="btn sm" @click="handleLogout">{{ t('logoutBtn') }}</button>
+          <button class="btn sm ghost-btn" @click="handleLogout">{{ t('logoutBtn') }}</button>
         </div>
         <button v-else class="btn sm primary-outline" @click="openAuthModal('login')">
           {{ t('loginBtn') }}
@@ -51,19 +54,72 @@
       <button class="btn-close" @click="errorMsg = ''">×</button>
     </div>
 
-    <!-- 紧凑条件摘要条（点击胶囊或按钮滑出右侧推拉框编辑） -->
-    <section class="context-strip">
-      <div class="context-pills" @click="showInputDrawer = true" :title="t('clickOpenInputTip')">
-        <span v-if="activeSavedProfileName" class="ctx-profile-tag">{{ activeSavedProfileName }}</span>
-        <span v-for="subj in subjectList" :key="subj" class="ctx-pill">
-          {{ subj }} <strong>{{ grades[subj] }}</strong>
-        </span>
-        <span v-if="!subjectList.length" class="muted-text">{{ t('noSubjectsTip') }}</span>
-        <span v-if="usePersonality" class="ctx-meta-tag">{{ t('personalityOn') }}</span>
+    <!-- 独立三大输入板块工作台：成绩 / 偏好 / 人格 + 重新计算 -->
+    <section class="bento-inputs">
+      <!-- 板块 1：DSE 成绩 -->
+      <div class="bento-card bento-grades" @click="openInputDrawer('grades')">
+        <div class="bento-head">
+          <div class="bento-title-row">
+            <span class="bento-dot dot-indigo"></span>
+            <span class="bento-title">{{ t('secGrades') }}</span>
+            <span class="bento-badge">{{ subjectList.length }}{{ t('subjectsUnit') }}</span>
+            <span v-if="activeSavedProfileName" class="ctx-profile-tag">{{ activeSavedProfileName }}</span>
+          </div>
+          <button class="bento-edit-btn" @click.stop="openInputDrawer('grades')">{{ t('editGradesBtn') }}</button>
+        </div>
+        <div class="bento-pills">
+          <span v-for="subj in subjectList" :key="subj" class="ctx-pill">
+            {{ subj }} <strong>{{ grades[subj] }}</strong>
+          </span>
+          <span v-if="!subjectList.length" class="muted-text">{{ t('noSubjectsTip') }}</span>
+        </div>
       </div>
-      <div class="context-actions">
-        <button class="btn sm" @click="showInputDrawer = true">{{ t('editCond') }}</button>
-        <button class="btn sm orange" @click="runAll" :disabled="loading || !subjectList.length">
+
+      <!-- 板块 2：职业与学科偏好 -->
+      <div class="bento-card bento-prefs" @click="openInputDrawer('prefs')">
+        <div class="bento-head">
+          <div class="bento-title-row">
+            <span class="bento-dot dot-sky"></span>
+            <span class="bento-title">{{ t('secPrefs') }}</span>
+          </div>
+          <button class="bento-edit-btn" @click.stop="openInputDrawer('prefs')">{{ t('editPrefsBtn') }}</button>
+        </div>
+        <div class="bento-pills">
+          <span v-for="(p, idx) in selectedTopPriorities" :key="p" class="ctx-pill sky-pill">
+            #{{ idx + 1 }} {{ priorityLabel(p) }}
+          </span>
+          <span v-for="d in selectedPlanDisciplines" :key="d" class="ctx-pill violet-pill">
+            {{ disciplineLabel(d) }}
+          </span>
+          <span v-if="!selectedTopPriorities.length && !selectedPlanDisciplines.length" class="muted-text">
+            {{ t('noPrefsTip') }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 板块 3：WSC-IRE 六型人格 + 主操作 -->
+      <div class="bento-card bento-personality" @click="openInputDrawer('personality')">
+        <div class="bento-head">
+          <div class="bento-title-row">
+            <span class="bento-dot dot-coral"></span>
+            <span class="bento-title">{{ t('secPersonality') }}</span>
+            <span v-if="usePersonality" class="ctx-meta-tag">{{ t('personalityOn') }}</span>
+          </div>
+          <button class="bento-edit-btn" @click.stop="openInputDrawer('personality')">{{ t('editPersonalityBtn') }}</button>
+        </div>
+        <div class="bento-pills">
+          <template v-if="usePersonality">
+            <span v-for="tr in personalityTraits" :key="tr.code" class="ctx-pill coral-pill">
+              {{ tr.code }} <strong>{{ personalityScores[tr.code] }}</strong>
+            </span>
+          </template>
+          <span v-else class="muted-text">{{ t('personalityOffTip') }}</span>
+        </div>
+      </div>
+
+      <div class="bento-cta">
+        <button class="btn grad-primary recalc-big" @click="runAll" :disabled="loading || !subjectList.length">
+          <span class="cta-sparkle">✦</span>
           {{ loading ? t('calculating') : t('recalc') }}
         </button>
       </div>
@@ -77,120 +133,157 @@
       <button class="btn-close-dark" @click="simSummary = null">×</button>
     </div>
 
-    <!-- 右侧推拉框 1：DSE 成绩与偏好设置 -->
+    <!-- 右侧推拉框 1：分板块输入抽屉（成绩 | 偏好 | 人格） -->
     <div v-if="showInputDrawer" class="drawer-mask" @click.self="showInputDrawer = false">
       <aside class="drawer-panel">
-        <div class="drawer-head">
-          <h3>{{ t('drawerInputTitle') }}</h3>
+        <div class="drawer-head grad-head">
+          <div>
+            <h3>{{ t('drawerInputTitle') }}</h3>
+          </div>
           <button class="btn-close dark" @click="showInputDrawer = false">×</button>
         </div>
+        <div class="drawer-seg-tabs">
+          <button :class="['seg-tab', { active: inputDrawerTab === 'grades' }]" @click="inputDrawerTab = 'grades'">
+            {{ t('secGrades') }} ({{ subjectList.length }})
+          </button>
+          <button :class="['seg-tab', { active: inputDrawerTab === 'prefs' }]" @click="inputDrawerTab = 'prefs'">
+            {{ t('secPrefs') }}
+          </button>
+          <button :class="['seg-tab', { active: inputDrawerTab === 'personality' }]" @click="inputDrawerTab = 'personality'">
+            {{ t('secPersonality') }}
+          </button>
+        </div>
         <div class="drawer-body">
-          <div class="drawer-section">
-            <div class="drawer-section-title">{{ t('quickPresets') }}</div>
-            <div class="preset-bar">
-              <button
-                v-for="p in subjectPresets"
-                :key="p.id"
-                :class="['preset-pill', { active: activePresetId === p.id }]"
-                :disabled="loading"
-                @click="applyPreset(p)"
-              >{{ presetLabel(p) }}</button>
-            </div>
-          </div>
-
-          <div class="drawer-section">
-            <div class="drawer-section-head">
-              <span class="drawer-section-title">{{ t('subjectsAndGrades') }}</span>
-              <button class="btn sm" @click="clearSubjects" :disabled="loading || !subjectList.length">{{ t('clear') }}</button>
-            </div>
-            <div class="add-subject-bar">
-              <select v-model="newSubject" class="text-input">
-                <option value="" disabled>{{ t('selectSubjectPlaceholder') }}</option>
-                <option v-for="opt in availableSubjects" :key="opt.code" :value="opt.code">
-                  {{ opt.label }} ({{ opt.code }})
-                </option>
-              </select>
-              <select v-model="newGrade" class="text-input grade-select">
-                <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
-              </select>
-              <button class="btn sm blue" @click="addSubject" :disabled="!newSubject">{{ t('add') }}</button>
-            </div>
-            <div v-if="subjectList.length" class="grades-grid drawer-grades">
-              <div v-for="subj in subjectList" :key="subj" class="grade-chip">
-                <div class="chip-top">
-                  <span class="subj-name">{{ subjectLabel(subj) }}</span>
-                  <button class="chip-del" :title="t('removeSubjectTip')" @click="removeSubject(subj)">×</button>
-                </div>
-                <select
-                  class="grade-inline-select full"
-                  :value="grades[subj]"
+          <!-- 分段 1：DSE 成绩 -->
+          <template v-if="inputDrawerTab === 'grades'">
+            <div class="drawer-section">
+              <div class="drawer-section-title">{{ t('quickPresets') }}</div>
+              <div class="preset-bar">
+                <button
+                  v-for="p in subjectPresets"
+                  :key="p.id"
+                  :class="['preset-pill', { active: activePresetId === p.id }]"
                   :disabled="loading"
-                  @change="onDirectGradeChange(subj, $event.target.value)"
-                >
+                  @click="applyPreset(p)"
+                >{{ presetLabel(p) }}</button>
+              </div>
+            </div>
+
+            <div class="drawer-section">
+              <div class="drawer-section-head">
+                <span class="drawer-section-title">{{ t('subjectsAndGrades') }}</span>
+                <button class="btn sm ghost-btn" @click="clearSubjects" :disabled="loading || !subjectList.length">{{ t('clear') }}</button>
+              </div>
+              <div class="add-subject-bar">
+                <select v-model="newSubject" class="text-input">
+                  <option value="" disabled>{{ t('selectSubjectPlaceholder') }}</option>
+                  <option v-for="opt in availableSubjects" :key="opt.code" :value="opt.code">
+                    {{ opt.label }} ({{ opt.code }})
+                  </option>
+                </select>
+                <select v-model="newGrade" class="text-input grade-select">
                   <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
                 </select>
+                <button class="btn sm grad-sky" @click="addSubject" :disabled="!newSubject">{{ t('add') }}</button>
               </div>
-            </div>
-          </div>
-
-          <div class="drawer-section">
-            <div class="drawer-section-title">{{ t('workPrioritiesTitle') }}</div>
-            <div class="priority-bar">
-              <label
-                v-for="item in priorityOptions"
-                :key="item"
-                class="check-pill"
-                :class="{ checked: selectedTopPriorities.includes(item) }"
-              >
-                <input
-                  type="checkbox"
-                  :value="item"
-                  v-model="selectedTopPriorities"
-                  :disabled="!selectedTopPriorities.includes(item) && selectedTopPriorities.length >= 3"
-                  @change="onPriorityChange"
-                />
-                <span>{{ priorityLabel(item) }}</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="drawer-section">
-            <div class="personality-head">
-              <label class="personality-toggle">
-                <input type="checkbox" v-model="usePersonality" @change="runAll" />
-                <span>{{ t('enablePersonality') }}</span>
-              </label>
-              <div class="personality-presets" v-if="usePersonality">
-                <button
-                  v-for="pp in personalityPresets"
-                  :key="pp.name"
-                  type="button"
-                  class="preset-mini"
-                  @click="applyPersonalityPreset(pp.scores)"
-                >{{ pp.name }}</button>
-              </div>
-            </div>
-            <div v-if="usePersonality" class="personality-grid">
-              <div v-for="t in personalityTraits" :key="t.code" class="trait-item">
-                <div class="trait-label">
-                  <span>{{ traitLabel(t.code) }}</span>
-                  <strong class="score-num">{{ personalityScores[t.code] }}</strong>
+              <div v-if="subjectList.length" class="grades-grid drawer-grades">
+                <div v-for="subj in subjectList" :key="subj" class="grade-chip">
+                  <div class="chip-top">
+                    <span class="subj-name">{{ subjectLabel(subj) }}</span>
+                    <button class="chip-del" :title="t('removeSubjectTip')" @click="removeSubject(subj)">×</button>
+                  </div>
+                  <select
+                    class="grade-inline-select full"
+                    :value="grades[subj]"
+                    :disabled="loading"
+                    @change="onDirectGradeChange(subj, $event.target.value)"
+                  >
+                    <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
+                  </select>
                 </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  v-model.number="personalityScores[t.code]"
-                  @input="onPersonalityInput"
-                />
               </div>
             </div>
-          </div>
+          </template>
+
+          <!-- 分段 2：职业与学科偏好 -->
+          <template v-else-if="inputDrawerTab === 'prefs'">
+            <div class="drawer-section">
+              <div class="drawer-section-title">{{ t('workPrioritiesTitle') }}</div>
+              <div class="priority-bar">
+                <label
+                  v-for="item in priorityOptions"
+                  :key="item"
+                  class="check-pill"
+                  :class="{ checked: selectedTopPriorities.includes(item) }"
+                >
+                  <input
+                    type="checkbox"
+                    :value="item"
+                    v-model="selectedTopPriorities"
+                    :disabled="!selectedTopPriorities.includes(item) && selectedTopPriorities.length >= 3"
+                    @change="onPriorityChange"
+                  />
+                  <span>{{ priorityLabel(item) }}</span>
+                </label>
+              </div>
+            </div>
+            <div class="drawer-section">
+              <div class="drawer-section-head">
+                <span class="drawer-section-title">{{ t('disciplinePrompt') }}</span>
+                <button v-if="selectedPlanDisciplines.length" class="btn sm ghost-btn" @click="selectedPlanDisciplines = []">{{ t('clearDiscipline') }}</button>
+              </div>
+              <div class="preset-bar">
+                <button
+                  v-for="d in disciplineOptions.filter(x => x.value !== 'all')"
+                  :key="d.value"
+                  :class="['preset-pill', { active: selectedPlanDisciplines.includes(d.value) }]"
+                  @click="togglePlanDiscipline(d.value)"
+                >{{ disciplineLabel(d.value) }}</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 分段 3：WSC-IRE 六型人格 -->
+          <template v-else>
+            <div class="drawer-section">
+              <div class="personality-head">
+                <label class="personality-toggle">
+                  <input type="checkbox" v-model="usePersonality" @change="runAll" />
+                  <span>{{ t('enablePersonality') }}</span>
+                </label>
+                <div class="personality-presets" v-if="usePersonality">
+                  <button
+                    v-for="pp in personalityPresets"
+                    :key="pp.name"
+                    type="button"
+                    class="preset-mini"
+                    @click="applyPersonalityPreset(pp.scores)"
+                  >{{ lz(pp.name) }}</button>
+                </div>
+              </div>
+              <div v-if="usePersonality" class="personality-grid">
+                <div v-for="tr in personalityTraits" :key="tr.code" class="trait-item">
+                  <div class="trait-label">
+                    <span>{{ traitLabel(tr.code) }}</span>
+                    <strong class="score-num">{{ personalityScores[tr.code] }}</strong>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    v-model.number="personalityScores[tr.code]"
+                    @input="onPersonalityInput"
+                  />
+                </div>
+              </div>
+              <p v-else class="saved-empty">{{ t('personalityOffTip') }}</p>
+            </div>
+          </template>
         </div>
         <div class="drawer-foot">
-          <button class="btn" @click="showInputDrawer = false">{{ t('close') }}</button>
-          <button class="btn orange" :disabled="loading || !subjectList.length" @click="runAll(); showInputDrawer = false">
+          <button class="btn ghost-btn" @click="showInputDrawer = false">{{ t('close') }}</button>
+          <button class="btn grad-primary" :disabled="loading || !subjectList.length" @click="runAll(); showInputDrawer = false">
             {{ t('applyAndRecalc') }}
           </button>
         </div>
@@ -266,120 +359,57 @@
       </aside>
     </div>
 
-    <!-- 功能 A -->
-    <section v-if="activeTab === 'gap'" class="card">
+    <!-- 功能 A：落差分析（简洁表格 + 抽屉查看详情 + 浮窗 AI 追问） -->
+    <section v-if="activeTab === 'gap'" class="card glass-card">
       <div class="row-gap">
         <label class="field-label">{{ t('targetCodesLabel') }}</label>
-        <input v-model="targetCodesText" class="text-input grow" :placeholder="DEFAULT_TARGET_CODES" />
-        <button class="btn blue" @click="runGapOnly" :disabled="loading">{{ t('analyzeTargets') }}</button>
+        <input v-model="targetCodesText" class="text-input grow" :placeholder="DEFAULT_TARGET_CODES" @keyup.enter="runGapOnly" />
+        <button class="btn grad-sky" @click="runGapOnly" :disabled="loading">{{ t('analyzeTargets') }}</button>
       </div>
 
-      <table class="data-table" v-if="gapResults.length">
-        <thead>
-          <tr>
-            <th>JUPAS</th>
-            <th>{{ t('colUniProg') }}</th>
-            <th>{{ t('colFormula') }}</th>
-            <th>{{ t('colWeightedTotal') }}</th>
-            <th>{{ t('colMedLq') }}</th>
-            <th>{{ t('colStatusAi') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in gapResults" :key="item.jupasCode">
-            <td><strong class="code-tag">{{ item.jupasCode }}</strong></td>
-            <td>
-              <span class="uni-tag">{{ item.institution }}</span>
-              {{ progName(item) }}
-            </td>
-            <td>{{ lz(item.calculationMethodName) }}</td>
-            <td><strong class="score-num">{{ item.weightedTotal ?? t('pendingConfig') }}</strong></td>
-            <td>{{ item.median ?? '-' }} / {{ item.lowerQuartile ?? '-' }}</td>
-            <td>
-              <div class="status-row">
-                <span :class="['badge', item.gapStatus]">{{ formatStatus(item.gapStatus) }}</span>
-                <span v-if="item.gapToMedian != null" :class="['badge', gapDiffClass(item.gapToMedian)]">
-                  {{ formatGapDiff(item.gapToMedian) }}
-                </span>
-                <span v-if="item.professionalBoostApplied" class="badge orange-soft">{{ t('proBoostTag') }}</span>
-                <button
-                  class="btn-ai"
-                  @click="fetchAiAdvice(item)"
-                  :disabled="aiLoading[item.jupasCode]"
-                >
-                  {{ aiLoading[item.jupasCode] ? t('aiGenerating') : (item.aiAdvice ? t('aiRegenerate') : t('aiAdviceBtn')) }}
-                </button>
-              </div>
-              <div v-if="item.formulaBreakdown" class="formula-mini">
-                <div class="formula-mini-head" @click="toggleExpand('gap_' + item.jupasCode)">
-                  <strong>{{ t('formulaMiniLabel') }}</strong><code>{{ lz(item.formulaBreakdown) }}</code>
-                  <span class="link-toggle">{{ expanded['gap_' + item.jupasCode] ? t('collapseDetail') : t('expandDetail') }}</span>
+      <div v-if="gapResults.length" class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>JUPAS</th>
+              <th>{{ t('colUniProg') }}</th>
+              <th>{{ t('colWeightedTotal') }}</th>
+              <th>{{ t('colMedLq') }}</th>
+              <th>{{ t('colStatus') }}</th>
+              <th style="text-align:right;">{{ t('colFormulaShort') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in gapResults" :key="item.jupasCode" class="clickable-row" @click="openDetailDrawer(item)">
+              <td><strong class="code-tag">{{ item.jupasCode }}</strong></td>
+              <td>
+                <span class="uni-tag">{{ item.institution }}</span>
+                <span class="prog-name-txt">{{ progName(item) }}</span>
+              </td>
+              <td><strong class="score-num">{{ item.weightedTotal ?? t('pendingConfig') }}</strong></td>
+              <td>{{ item.median ?? '-' }} / {{ item.lowerQuartile ?? '-' }}</td>
+              <td>
+                <div class="status-row">
+                  <span :class="['badge', item.gapStatus]">{{ formatStatus(item.gapStatus) }}</span>
+                  <span v-if="item.gapToMedian != null" :class="['badge', gapDiffClass(item.gapToMedian)]">
+                    {{ formatGapDiff(item.gapToMedian) }}
+                  </span>
+                  <span v-if="item.professionalBoostApplied" class="badge orange-soft">{{ t('proBoostTag') }}</span>
                 </div>
-                <div v-if="expanded['gap_' + item.jupasCode]" class="explain-grid" style="margin-top:8px;">
-                  <div class="explain-item"><strong>{{ t('gapFormulaTitle') }}</strong>{{ buildGapFormulaZh(item) }}</div>
-                  <div class="explain-item"><strong>{{ t('selectivityFormulaTitle') }}</strong>{{ buildSelectivityFormulaZh(item) }}</div>
-                  <div class="explain-item"><strong>{{ t('matchFormulaTitle') }}</strong>{{ buildMatchFormulaZh(item) }}</div>
-                  <div class="explain-item" v-if="item.steps && item.steps.length">
-                    <strong>{{ t('stepDetailTitle') }}</strong>
-                    <span v-for="(s, si) in item.steps" :key="si" class="step-chip">
-                      {{ s.subject }}({{ s.rawGrade }}→{{ s.convertedScore }}×{{ s.weight }}={{ s.weightedScore }}｜{{ formatRoleZh(s.role) }})
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div v-for="(n, idx) in item.notes" :key="idx" class="note-line">{{ n }}</div>
-              <div v-if="chatOpen[item.jupasCode] || item.aiAdvice" class="chat-panel">
-                <div class="chat-head">
-                  <span>{{ t('aiAdvisorTitle') }}</span>
-                  <button class="chat-clear" @click="clearChat(item.jupasCode)">{{ t('clearChat') }}</button>
-                </div>
-                <div class="chat-messages">
-                  <div
-                    v-for="(m, midx) in getMessages(item)"
-                    :key="midx"
-                    :class="['chat-msg', m.role]"
-                  >
-                    <span class="msg-role">{{ m.role === 'user' ? t('chatUserLabel') : 'AI' }}</span>
-                    <div class="msg-bubble">{{ m.content }}</div>
-                  </div>
-                  <div v-if="aiLoading[item.jupasCode]" class="chat-msg assistant">
-                    <span class="msg-role">AI</span>
-                    <div class="msg-bubble typing">{{ t('chatThinking') }}</div>
-                  </div>
-                </div>
-                <div class="quick-prompts">
-                  <button
-                    v-for="q in quickQuestions"
-                    :key="q"
-                    class="quick-chip"
-                    :disabled="aiLoading[item.jupasCode]"
-                    @click="sendFollowUp(item, q)"
-                  >{{ q }}</button>
-                </div>
-                <div class="chat-input-row">
-                  <input
-                    v-model="chatInputs[item.jupasCode]"
-                    class="chat-input"
-                    :placeholder="t('chatPlaceholder')"
-                    :disabled="aiLoading[item.jupasCode]"
-                    @keyup.enter="sendFollowUp(item)"
-                  />
-                  <button
-                    class="btn blue chat-send"
-                    :disabled="aiLoading[item.jupasCode] || !(chatInputs[item.jupasCode] || '').trim()"
-                    @click="sendFollowUp(item)"
-                  >{{ t('sendBtn') }}</button>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              </td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
+                <button class="btn sm btn-ai-pill" @click.stop="openAiFloat(item)">✦ {{ t('aiAskBtn') }}</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p v-else class="empty-tip">{{ t('emptyGapTip') }}</p>
     </section>
 
-    <!-- 功能 C -->
-    <section v-if="activeTab === 'top20'" class="card">
+    <!-- 功能 C：Top 20 推荐方案（简洁卡片 + 右侧抽屉详情 + 浮窗 AI 追问） -->
+    <section v-if="activeTab === 'top20'" class="card glass-card">
       <div class="sort-mode-bar">
         <span class="field-label">{{ t('sortModeLabel') }}</span>
         <button
@@ -404,14 +434,19 @@
           @click="selectedPlanDisciplines = []"
         >{{ t('clearDiscipline') }}</button>
       </div>
-      <div v-if="displayedTop20.length">
-        <div v-for="(item, idx) in displayedTop20" :key="item.jupasCode" class="prog-item">
-          <div class="prog-header" @click="toggleExpand(item.jupasCode)">
+      <div v-if="displayedTop20.length" class="prog-list">
+        <div
+          v-for="(item, idx) in displayedTop20"
+          :key="item.jupasCode"
+          class="prog-item"
+          @click="openDetailDrawer(item)"
+        >
+          <div class="prog-header">
             <div class="prog-title">
-              <span class="rank-num">#{{ idx + 1 }}</span>
+              <span :class="['rank-num', { top3: idx < 3 }]">#{{ idx + 1 }}</span>
               <strong class="code-tag">{{ item.jupasCode }}</strong>
               <span class="uni-tag">{{ item.institution }}</span>
-              <span>{{ progName(item) }}</span>
+              <span class="prog-name-txt">{{ progName(item) }}</span>
               <span v-if="item.professionalBoostApplied" class="badge orange-soft">{{ t('proBoostTag') }}</span>
             </div>
             <div class="prog-right">
@@ -425,49 +460,8 @@
               <span v-if="item.compositeRankScore != null" class="fit-pill">
                 {{ t('matchShort') }} {{ item.compositeRankScore }}
               </span>
-              <span class="link-toggle">{{ expanded[item.jupasCode] ? t('collapseFormula') : t('expandFormula') }}</span>
-            </div>
-          </div>
-          <div v-if="expanded[item.jupasCode]" class="steps-box">
-            <div class="formula-banner" v-if="item.formulaBreakdown">
-              <div class="formula-title">{{ t('formulaHeaderPrefix') }} ({{ t('formulaRuleLabel') }}: {{ lz(item.calculationMethodName) }} · {{ t('formulaOrderNote') }})</div>
-              <code class="formula-expr">{{ lz(item.formulaBreakdown) }}</code>
-            </div>
-            <table class="data-table" v-if="item.steps && item.steps.length">
-              <thead>
-                <tr>
-                  <th>{{ t('colSubject') }}</th>
-                  <th>{{ t('colRawGrade') }}</th>
-                  <th>{{ t('colConverted') }}</th>
-                  <th>{{ t('colWeight') }}</th>
-                  <th>{{ t('colWeighted') }}</th>
-                  <th>{{ t('colRole') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="s in item.steps" :key="s.subject + '_' + s.role">
-                  <td><strong>{{ s.subject }}</strong></td>
-                  <td>{{ s.rawGrade }}</td>
-                  <td>{{ s.convertedScore }}</td>
-                  <td>×{{ s.weight }}</td>
-                  <td><strong class="score-num">{{ s.weightedScore }}</strong></td>
-                  <td><span class="badge">{{ formatRoleZh(s.role) }}</span></td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="explain-grid">
-              <div class="explain-item">
-                <strong>{{ t('gapFormulaTitle') }}</strong>{{ buildGapFormulaZh(item) }}
-              </div>
-              <div class="explain-item">
-                <strong>{{ t('selectivityFormulaTitle') }}</strong>{{ buildSelectivityFormulaZh(item) }}
-              </div>
-              <div class="explain-item">
-                <strong>{{ t('matchFormulaTitle') }}</strong>{{ buildMatchFormulaZh(item) }}
-              </div>
-            </div>
-            <div v-if="item.notes && item.notes.length" class="formula-notes">
-              <strong>{{ t('systemNotesLabel') }}</strong>{{ lz(item.notes.join('；')) }}
+              <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
+              <button class="btn sm btn-ai-pill" @click.stop="openAiFloat(item)">✦ {{ t('aiAskBtn') }}</button>
             </div>
           </div>
         </div>
@@ -475,10 +469,10 @@
       <p v-else class="empty-tip">{{ t('emptyTop20Tip') }}</p>
     </section>
 
-    <!-- 功能 D -->
-    <section v-if="activeTab === 'eligible'" class="card">
+    <!-- 功能 D：合资格清单（取消行内展开，统一右侧抽屉查看） -->
+    <section v-if="activeTab === 'eligible'" class="card glass-card">
       <div class="filter-bar">
-        <input v-model="filterInstitution" class="text-input" :placeholder="t('filterUniPlaceholder')" />
+        <input v-model="filterInstitution" class="text-input" :placeholder="t('filterUniPlaceholder')" @keyup.enter="loadEligible" />
         <select v-model="filterDiscipline" class="text-input">
           <option v-for="d in disciplineOptions" :key="d.value" :value="d.value">{{ disciplineLabel(d.value) }}</option>
         </select>
@@ -487,44 +481,42 @@
           <option value="best_fit">{{ t('sortEligBestFit') }}</option>
           <option value="institution">{{ t('sortEligInstitution') }}</option>
         </select>
-        <button class="btn blue" @click="loadEligible" :disabled="loading">{{ t('filterBtn') }}</button>
+        <button class="btn grad-sky" @click="loadEligible" :disabled="loading">{{ t('filterBtn') }}</button>
       </div>
-      <table class="data-table" v-if="filteredEligibleItems.length">
-        <thead>
-          <tr><th>JUPAS</th><th>{{ t('colUni') }}</th><th>{{ t('colProg') }}</th><th>{{ t('colMethod') }}</th><th>{{ t('colScoreMed') }}</th><th>{{ t('colSelectivity') }}</th><th>{{ t('colStatus') }}</th><th>{{ t('colFormulaShort') }}</th></tr>
-        </thead>
-        <tbody>
-          <template v-for="item in filteredEligibleItems" :key="item.jupasCode">
+      <div v-if="filteredEligibleItems.length" class="table-wrap">
+        <table class="data-table">
+          <thead>
             <tr>
+              <th>JUPAS</th>
+              <th>{{ t('colUni') }}</th>
+              <th>{{ t('colProg') }}</th>
+              <th>{{ t('colScoreMed') }}</th>
+              <th>{{ t('colSelectivity') }}</th>
+              <th>{{ t('colStatus') }}</th>
+              <th style="text-align:right;">{{ t('colFormulaShort') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="item in filteredEligibleItems"
+              :key="item.jupasCode"
+              class="clickable-row"
+              @click="openDetailDrawer(item)"
+            >
               <td><strong class="code-tag">{{ item.jupasCode }}</strong></td>
               <td><span class="uni-tag">{{ item.institution }}</span></td>
-              <td>{{ progName(item) }}</td>
-              <td>{{ lz(item.calculationMethodName) }}</td>
+              <td class="prog-name-txt">{{ progName(item) }}</td>
               <td><strong class="score-num">{{ item.weightedTotal ?? '-' }}</strong> / {{ item.median ?? '-' }}</td>
               <td>{{ item.selectivityPct != null ? Math.round(item.selectivityPct) + '%' : '-' }}</td>
               <td><span :class="['badge', item.gapStatus]">{{ formatStatus(item.gapStatus) }}</span></td>
-              <td>
-                <button class="btn-link" @click="toggleExpand('elig_' + item.jupasCode)">
-                  {{ expanded['elig_' + item.jupasCode] ? t('collapseShort') : t('expandShort') }}
-                </button>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
+                <button class="btn sm btn-ai-pill" @click.stop="openAiFloat(item)">✦ {{ t('aiAskBtn') }}</button>
               </td>
             </tr>
-            <tr v-if="expanded['elig_' + item.jupasCode]">
-              <td colspan="8" class="elig-expand-cell">
-                <div class="formula-banner" v-if="item.formulaBreakdown">
-                  <div class="formula-title">{{ t('formulaHeaderPrefix') }}（{{ lz(item.calculationMethodName) }}；{{ t('formulaOrderNote') }}）</div>
-                  <code class="formula-expr">{{ lz(item.formulaBreakdown) }}</code>
-                </div>
-                <div class="explain-grid">
-                  <div class="explain-item"><strong>{{ t('gapFormulaTitle') }}</strong>{{ buildGapFormulaZh(item) }}</div>
-                  <div class="explain-item"><strong>{{ t('selectivityFormulaTitle') }}</strong>{{ buildSelectivityFormulaZh(item) }}</div>
-                  <div class="explain-item"><strong>{{ t('matchFormulaTitle') }}</strong>{{ buildMatchFormulaZh(item) }}</div>
-                </div>
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       <p v-else class="empty-tip">{{ t('emptyEligibleTip') }}</p>
     </section>
 
@@ -943,6 +935,185 @@
       </div>
     </div>
 
+    <!-- 右侧抽屉 3：课程计分与录取详情（替代行内/右侧展开） -->
+    <div v-if="detailCourse" class="drawer-mask" @click.self="detailCourse = null">
+      <aside class="drawer-panel wide-drawer">
+        <div class="drawer-head grad-head">
+          <div>
+            <div class="detail-head-tags">
+              <strong class="code-tag">{{ detailCourse.jupasCode }}</strong>
+              <span class="uni-tag">{{ detailCourse.institution }}</span>
+              <span :class="['badge', detailCourse.gapStatus]">{{ formatStatus(detailCourse.gapStatus) }}</span>
+            </div>
+            <h3 style="margin-top:6px;">{{ progName(detailCourse) }}</h3>
+          </div>
+          <button class="btn-close dark" @click="detailCourse = null">×</button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- 顶部渐变指标卡 -->
+          <div class="detail-kpi-grid">
+            <div class="detail-kpi kpi-indigo">
+              <span class="kpi-label">{{ t('colWeightedTotal') }}</span>
+              <strong class="kpi-val">{{ detailCourse.weightedTotal ?? t('pendingConfig') }}</strong>
+            </div>
+            <div class="detail-kpi kpi-sky">
+              <span class="kpi-label">{{ t('colMedLq') }}</span>
+              <strong class="kpi-val">{{ detailCourse.median ?? '-' }} / {{ detailCourse.lowerQuartile ?? '-' }}</strong>
+            </div>
+            <div class="detail-kpi kpi-violet">
+              <span class="kpi-label">{{ t('selectivityShort') }}</span>
+              <strong class="kpi-val">{{ detailCourse.selectivityPct != null ? Math.round(detailCourse.selectivityPct) + '%' : '-' }}</strong>
+            </div>
+            <div class="detail-kpi kpi-coral">
+              <span class="kpi-label">{{ t('matchShort') }}</span>
+              <strong class="kpi-val">{{ detailCourse.compositeRankScore ?? '-' }}</strong>
+            </div>
+          </div>
+
+          <div class="formula-banner" v-if="detailCourse.formulaBreakdown">
+            <div class="formula-title">
+              {{ t('formulaHeaderPrefix') }} ({{ t('formulaRuleLabel') }}: {{ lz(detailCourse.calculationMethodName) }} · {{ t('formulaOrderNote') }})
+            </div>
+            <code class="formula-expr">{{ lz(detailCourse.formulaBreakdown) }}</code>
+          </div>
+
+          <div v-if="detailCourse.steps && detailCourse.steps.length" class="drawer-section">
+            <div class="drawer-section-title">{{ t('stepDetailTitle') }}</div>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>{{ t('colSubject') }}</th>
+                    <th>{{ t('colRawGrade') }}</th>
+                    <th>{{ t('colConverted') }}</th>
+                    <th>{{ t('colWeight') }}</th>
+                    <th>{{ t('colWeighted') }}</th>
+                    <th>{{ t('colRole') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="s in detailCourse.steps" :key="s.subject + '_' + s.role">
+                    <td><strong>{{ s.subject }}</strong></td>
+                    <td>{{ s.rawGrade }}</td>
+                    <td>{{ s.convertedScore }}</td>
+                    <td>×{{ s.weight }}</td>
+                    <td><strong class="score-num">{{ s.weightedScore }}</strong></td>
+                    <td><span class="badge">{{ formatRoleZh(s.role) }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="explain-grid">
+            <div class="explain-item"><strong>{{ t('gapFormulaTitle') }}</strong>{{ buildGapFormulaZh(detailCourse) }}</div>
+            <div class="explain-item"><strong>{{ t('selectivityFormulaTitle') }}</strong>{{ buildSelectivityFormulaZh(detailCourse) }}</div>
+            <div class="explain-item"><strong>{{ t('matchFormulaTitle') }}</strong>{{ buildMatchFormulaZh(detailCourse) }}</div>
+          </div>
+
+          <div v-if="detailCourse.notes && detailCourse.notes.length" class="formula-notes">
+            <strong>{{ t('systemNotesLabel') }}</strong>{{ lz(detailCourse.notes.join('；')) }}
+          </div>
+        </div>
+
+        <div class="drawer-foot between-foot">
+          <button class="btn grad-ai" @click="openAiFloat(detailCourse)">
+            ✦ {{ t('askAiAboutCourse') }}
+          </button>
+          <button class="btn ghost-btn" @click="detailCourse = null">{{ t('close') }}</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 右下角 AI 升学顾问追问浮窗 -->
+    <div class="ai-float-anchor">
+      <div v-if="aiFloatOpen" class="ai-float-window">
+        <div class="ai-float-head">
+          <div>
+            <div class="ai-float-title">✦ {{ t('aiFloatTitle') }}</div>
+            <div class="ai-float-sub">{{ t('aiFloatSub') }}</div>
+          </div>
+          <div class="ai-head-actions">
+            <button
+              v-if="aiActiveCourse"
+              class="ai-head-btn"
+              @click="clearChat(aiActiveCourse.jupasCode)"
+              :title="t('clearChat')"
+            >{{ t('clearChat') }}</button>
+            <button class="ai-head-btn close-x" @click="aiFloatOpen = false">×</button>
+          </div>
+        </div>
+
+        <div class="ai-course-bar">
+          <select v-model="aiActiveCode" class="ai-course-select">
+            <option value="" disabled>{{ t('aiSelectCourse') }}</option>
+            <option v-for="c in aiCourseOptions" :key="c.jupasCode" :value="c.jupasCode">
+              {{ c.jupasCode }} · {{ c.institution }} · {{ progName(c) }}
+            </option>
+          </select>
+          <div v-if="aiActiveCourse" class="ai-course-meta">
+            <span :class="['badge', aiActiveCourse.gapStatus]">{{ formatStatus(aiActiveCourse.gapStatus) }}</span>
+            <span class="ai-score-mini">{{ aiActiveCourse.weightedTotal ?? '-' }} / {{ t('medianShort') }} {{ aiActiveCourse.median ?? '-' }}</span>
+          </div>
+        </div>
+
+        <div class="ai-float-messages" ref="aiMessagesEl">
+          <template v-if="aiActiveCourse">
+            <div v-if="!getMessages(aiActiveCourse).length && !aiLoading[aiActiveCourse.jupasCode]" class="ai-empty-state">
+              <p>{{ t('aiWelcomeTip') }}</p>
+              <button class="btn sm grad-ai" @click="fetchAiAdvice(aiActiveCourse)">
+                ✦ {{ t('aiQuickSummaryBtn') }}
+              </button>
+            </div>
+            <div
+              v-for="(m, midx) in getMessages(aiActiveCourse)"
+              :key="midx"
+              :class="['float-msg', m.role]"
+            >
+              <div class="float-bubble">{{ m.content }}</div>
+            </div>
+            <div v-if="aiLoading[aiActiveCourse.jupasCode]" class="float-msg assistant">
+              <div class="float-bubble typing">{{ t('chatThinking') }}</div>
+            </div>
+          </template>
+          <div v-else class="ai-empty-state">
+            <p>{{ t('aiNoCourseTip') }}</p>
+          </div>
+        </div>
+
+        <div v-if="aiActiveCourse" class="ai-float-quick">
+          <button
+            v-for="q in quickQuestions"
+            :key="q"
+            class="quick-chip"
+            :disabled="aiLoading[aiActiveCourse.jupasCode]"
+            @click="sendFollowUp(aiActiveCourse, q)"
+          >{{ q }}</button>
+        </div>
+
+        <div class="ai-float-input-row">
+          <input
+            v-model="aiFloatInput"
+            class="ai-float-input"
+            :placeholder="t('chatPlaceholder')"
+            :disabled="!aiActiveCourse || aiLoading[aiActiveCourse.jupasCode]"
+            @keyup.enter="submitFloatQuestion"
+          />
+          <button
+            class="btn grad-ai ai-send-btn"
+            :disabled="!aiActiveCourse || aiLoading[aiActiveCourse.jupasCode] || !aiFloatInput.trim()"
+            @click="submitFloatQuestion"
+          >{{ t('sendBtn') }}</button>
+        </div>
+      </div>
+
+      <button class="ai-fab" @click="toggleAiFloat">
+        <span class="ai-fab-icon">✦</span>
+        <span>{{ t('aiFabLabel') }}</span>
+      </button>
+    </div>
+
     <footer class="disclaimer">
       {{ t('disclaimerDefault') }}
     </footer>
@@ -950,7 +1121,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted, nextTick } from 'vue'
 import { jupasApi, authApi, authStorage, adminApi } from './api'
 import { LANG_STORAGE_KEY, LANG_OPTIONS, MESSAGES, SUBJECT_NAMES, PRIORITY_LABELS, TRAIT_LABELS, DISCIPLINE_LABELS, PRESET_LABELS, QUICK_QUESTIONS, formatRoleI18n, localizeZh } from './i18n'
 
@@ -1195,6 +1366,83 @@ const eligibleItems = ref([])
 const weightProfile = ref(null)
 const simSummary = ref(null)
 const expanded = reactive({})
+const inputDrawerTab = ref('grades')
+const detailCourse = ref(null)
+const aiFloatOpen = ref(false)
+const aiActiveCode = ref('')
+const aiFloatInput = ref('')
+const aiMessagesEl = ref(null)
+
+function openInputDrawer(tab = 'grades') {
+  inputDrawerTab.value = tab
+  showInputDrawer.value = true
+}
+
+function openDetailDrawer(item) {
+  detailCourse.value = item
+}
+
+const aiCourseOptions = computed(() => {
+  const seen = new Set()
+  const out = []
+  const addList = (arr) => {
+    for (const c of (arr || [])) {
+      if (c && c.jupasCode && !seen.has(c.jupasCode)) {
+        seen.add(c.jupasCode)
+        out.push(c)
+      }
+    }
+  }
+  if (detailCourse.value) addList([detailCourse.value])
+  addList(top20Results.value)
+  addList(gapResults.value)
+  addList(eligibleItems.value)
+  return out
+})
+
+const aiActiveCourse = computed(() => {
+  if (!aiCourseOptions.value.length) return null
+  if (aiActiveCode.value) {
+    const found = aiCourseOptions.value.find(c => c.jupasCode === aiActiveCode.value)
+    if (found) return found
+  }
+  return aiCourseOptions.value[0]
+})
+
+function scrollAiToBottom() {
+  nextTick(() => {
+    if (aiMessagesEl.value) {
+      aiMessagesEl.value.scrollTop = aiMessagesEl.value.scrollHeight
+    }
+  })
+}
+
+function openAiFloat(item = null) {
+  if (item && item.jupasCode) {
+    aiActiveCode.value = item.jupasCode
+  } else if (!aiActiveCode.value && aiCourseOptions.value.length) {
+    aiActiveCode.value = aiCourseOptions.value[0].jupasCode
+  }
+  aiFloatOpen.value = true
+  scrollAiToBottom()
+}
+
+function toggleAiFloat() {
+  if (!aiFloatOpen.value) {
+    openAiFloat(detailCourse.value || null)
+  } else {
+    aiFloatOpen.value = false
+  }
+}
+
+async function submitFloatQuestion() {
+  const course = aiActiveCourse.value
+  const q = (aiFloatInput.value || '').trim()
+  if (!course || !q) return
+  aiFloatInput.value = ''
+  await sendFollowUp(course, q)
+  scrollAiToBottom()
+}
 const aiLoading = reactive({})
 const chatOpen = reactive({})
 const chatHistories = reactive({})
@@ -1355,6 +1603,12 @@ async function runAll() {
   }
 }
 
+function buildWorkPriorityRanks() {
+  const ranks = {}
+  selectedTopPriorities.value.forEach((p, idx) => { ranks[p] = idx + 1 })
+  return ranks
+}
+
 async function fetchAiAdvice(item) {
   const code = item.jupasCode
   chatOpen[code] = true
@@ -1371,6 +1625,7 @@ async function fetchAiAdvice(item) {
     const ans = res?.answer || '未返回建议，请检查 LLM_API_KEY 配置。'
     item.aiAdvice = ans
     chatHistories[code] = [{ role: 'assistant', content: ans }]
+    scrollAiToBottom()
   } catch (err) {
     errorMsg.value = `生成 ${code} AI 建议失败：` + (err?.response?.data?.message || err.message)
   } finally {
@@ -1401,6 +1656,7 @@ async function sendFollowUp(item, presetQuestion = null) {
       question: q
     })
     chatHistories[code].push({ role: 'assistant', content: res.answer || '暂未收到回复。' })
+    scrollAiToBottom()
   } catch (err) {
     const msg = err?.response?.data?.message || err.message
     chatHistories[code].push({ role: 'assistant', content: '追问失败：' + msg })
@@ -3048,5 +3304,481 @@ onMounted(bootstrapApp)
 .lang-btn { border: none; background: transparent; color: #475569; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; cursor: pointer; transition: all 0.15s; }
 .lang-btn:hover { color: #0f172a; }
 .lang-btn.active { background: #fff; color: #0284c7; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
+
+/* =========================================================================
+   Aurora Gradient Redesign (Sky → Indigo → Violet + Coral Accent)
+   ========================================================================= */
+:global(body) {
+  background: radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.11), transparent 36%),
+              radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.10), transparent 38%),
+              radial-gradient(circle at 75% 88%, rgba(242, 132, 130, 0.09), transparent 40%),
+              linear-gradient(180deg, #f5f8ff 0%, #f8fafc 52%, #fdf7f8 100%) !important;
+  min-height: 100vh;
+}
+
+.app-shell {
+  max-width: 1200px;
+  padding: 18px 18px 84px;
+}
+
+/* Navbar */
+.top-navbar {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(203, 213, 225, 0.72) !important;
+  border-radius: 16px !important;
+  padding: 10px 16px !important;
+  box-shadow: 0 10px 28px -12px rgba(79, 70, 229, 0.14) !important;
+}
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 60%, #8b5cf6 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+}
+.brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+.brand-r { color: #f28482; }
+.brand-p {
+  background: linear-gradient(135deg, #0284c7 0%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.nav-tabs-wrap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.nav-tab {
+  border-radius: 10px !important;
+  padding: 7px 14px !important;
+  font-size: 13.5px;
+  color: #475569;
+}
+.nav-tab:hover { background: rgba(99, 102, 241, 0.08) !important; color: #312e81 !important; }
+.nav-tab.active {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%) !important;
+  color: #3730a3 !important;
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.28) !important;
+}
+.tab-count {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(99, 102, 241, 0.12);
+  color: #4338ca;
+}
+
+/* Gradient Buttons */
+.btn {
+  border-radius: 10px;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+.ghost-btn {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #dbe4f0;
+  color: #334155;
+}
+.ghost-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+.grad-primary {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #8b5cf6 100%) !important;
+  color: #fff !important;
+  border: none !important;
+  box-shadow: 0 6px 18px -4px rgba(99, 102, 241, 0.45);
+}
+.grad-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px -4px rgba(99, 102, 241, 0.55); }
+.grad-sky {
+  background: linear-gradient(135deg, #0284c7 0%, #3b82f6 100%) !important;
+  color: #fff !important;
+  border: none !important;
+  box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.35);
+}
+.grad-ai {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%) !important;
+  color: #fff !important;
+  border: none !important;
+  box-shadow: 0 6px 16px -4px rgba(139, 92, 246, 0.45);
+}
+.grad-ai:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-ai-pill {
+  margin-left: 6px;
+  background: linear-gradient(135deg, #eef2ff 0%, #fae8ff 100%);
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+.btn-ai-pill:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* 3-Section Split Bento Inputs */
+.bento-inputs {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr auto;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: stretch;
+}
+.bento-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+.bento-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.bento-grades::before { background: linear-gradient(90deg, #0ea5e9, #6366f1); }
+.bento-prefs::before { background: linear-gradient(90deg, #14b8a6, #0ea5e9); }
+.bento-personality::before { background: linear-gradient(90deg, #f28482, #8b5cf6); }
+.bento-card:hover {
+  transform: translateY(-2px);
+  border-color: #c7d2fe;
+  box-shadow: 0 12px 24px -12px rgba(99, 102, 241, 0.22);
+}
+.bento-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bento-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bento-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-indigo { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+.dot-sky { background: linear-gradient(135deg, #14b8a6, #0284c7); }
+.dot-coral { background: linear-gradient(135deg, #f28482, #8b5cf6); }
+.bento-title { font-size: 13px; font-weight: 700; color: #1e293b; }
+.bento-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+}
+.bento-edit-btn {
+  border: none;
+  background: #f8fafc;
+  color: #4f46e5;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bento-edit-btn:hover { background: #eef2ff; }
+.bento-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.ctx-pill { background: #f1f5f9; color: #1e293b; padding: 3px 8px; border-radius: 7px; font-size: 12px; }
+.sky-pill { background: #e0f2fe; color: #0369a1; }
+.violet-pill { background: #f3e8ff; color: #6b21a8; }
+.coral-pill { background: #fff1f2; color: #be123c; }
+.bento-cta { display: flex; align-items: stretch; }
+.recalc-big {
+  padding: 0 18px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+}
+
+/* Glass Cards & Programme Rows */
+.glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.88) !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 12px 32px -16px rgba(79, 70, 229, 0.12) !important;
+}
+.prog-list { display: flex; flex-direction: column; gap: 10px; }
+.prog-item {
+  border: 1px solid #e5eaf3 !important;
+  border-radius: 13px !important;
+  background: #ffffff;
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+.prog-item:hover {
+  border-color: #a5b4fc !important;
+  box-shadow: 0 8px 22px -12px rgba(99, 102, 241, 0.28);
+  transform: translateY(-1px);
+}
+.prog-header { padding: 12px 14px !important; }
+.rank-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 700;
+  font-size: 12px;
+}
+.rank-num.top3 {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  color: #fff;
+}
+.prog-name-txt { font-weight: 500; color: #0f172a; }
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; }
+.clickable-row { cursor: pointer; transition: background 0.14s; }
+.clickable-row:hover { background: #f5f7ff !important; }
+.compact-table th, .compact-table td { padding: 7px 9px !important; font-size: 12px !important; }
+
+/* Mode / Preset Pills (Soft Gradient Active, Zero Black) */
+.mode-pill.active, .preset-pill.active {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%) !important;
+  color: #3730a3 !important;
+  border-color: #a5b4fc !important;
+}
+
+/* Drawers (Segmented Input Drawer + Course Detail Drawer) */
+.drawer-mask { backdrop-filter: blur(4px); background: rgba(15, 23, 42, 0.36) !important; }
+.drawer-panel {
+  border-left: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 18px 0 0 18px;
+  overflow: hidden;
+}
+.drawer-panel.wide-drawer { max-width: 580px; }
+.grad-head {
+  background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 55%, #fdf2f8 100%);
+  border-bottom: 1px solid #e2e8f0;
+}
+.drawer-seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 10px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.seg-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.seg-tab:hover { background: #eef2ff; color: #3730a3; }
+.seg-tab.active {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%);
+  color: #3730a3;
+  border-color: #a5b4fc;
+}
+.detail-head-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.detail-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.detail-kpi {
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid transparent;
+}
+.kpi-indigo { background: linear-gradient(135deg, #eef2ff, #e0e7ff); border-color: #c7d2fe; }
+.kpi-sky { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-color: #bae6fd; }
+.kpi-violet { background: linear-gradient(135deg, #f5f3ff, #ede9fe); border-color: #ddd6fe; }
+.kpi-coral { background: linear-gradient(135deg, #fff1f2, #ffe4e6); border-color: #fecdd3; }
+.kpi-label { font-size: 11px; color: #475569; font-weight: 600; }
+.kpi-val { font-size: 15px; color: #0f172a; }
+.between-foot { justify-content: space-between !important; }
+
+/* Floating AI Advisor Widget */
+.ai-float-anchor {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+.ai-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #8b5cf6 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.ai-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -6px rgba(99, 102, 241, 0.65);
+}
+.ai-fab-icon { font-size: 15px; }
+.ai-float-window {
+  width: 400px;
+  max-width: calc(100vw - 28px);
+  height: 550px;
+  max-height: calc(100vh - 110px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(199, 210, 254, 0.9);
+  border-radius: 18px;
+  box-shadow: 0 22px 50px -12px rgba(49, 46, 129, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ai-float-head {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #8b5cf6 100%);
+  color: #fff;
+  padding: 13px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ai-float-title { font-size: 14.5px; font-weight: 700; }
+.ai-float-sub { font-size: 11.5px; opacity: 0.9; margin-top: 2px; }
+.ai-head-actions { display: flex; align-items: center; gap: 6px; }
+.ai-head-btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.ai-head-btn:hover { background: rgba(255, 255, 255, 0.28); }
+.ai-head-btn.close-x { font-size: 16px; line-height: 1; padding: 2px 7px; }
+.ai-course-bar {
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-course-select {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+.ai-course-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.ai-score-mini { color: #475569; font-weight: 600; }
+.ai-float-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fcfdff;
+}
+.ai-empty-state {
+  margin: auto 0;
+  text-align: center;
+  padding: 16px 12px;
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.float-msg { display: flex; }
+.float-msg.user { justify-content: flex-end; }
+.float-msg.assistant { justify-content: flex-start; }
+.float-bubble {
+  max-width: 86%;
+  padding: 9px 12px;
+  border-radius: 13px;
+  font-size: 12.8px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.float-msg.user .float-bubble {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.float-msg.assistant .float-bubble {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 4px;
+}
+.float-bubble.typing { color: #6366f1; font-style: italic; }
+.ai-float-quick {
+  padding: 6px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-top: 1px solid #f1f5f9;
+  background: #fff;
+}
+.ai-float-input-row {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+}
+.ai-float-input {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 13px;
+  outline: none;
+}
+.ai-float-input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12); }
+.ai-send-btn { padding: 8px 14px; font-size: 13px; }
+
+@media (max-width: 960px) {
+  .bento-inputs { grid-template-columns: 1fr; }
+  .detail-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 </style>
 
