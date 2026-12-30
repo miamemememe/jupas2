@@ -1221,9 +1221,9 @@
             <div v-if="officialInfoLoading" class="official-loading">{{ t('officialLoading') }}</div>
             <template v-else-if="officialInfoData">
               <div class="official-fields-grid">
-                <div v-if="officialInfoData.summary" class="official-field-row">
-                  <span class="official-field-k">{{ t('officialSummaryLabel') }}</span>
-                  <span class="official-field-v">{{ lz(officialInfoData.summary) }}</span>
+                <div v-if="officialInfoData.summary" class="official-summary-block">
+                  <div class="official-field-k">{{ t('officialSummaryLabel') }}</div>
+                  <div class="official-summary-text">{{ lz(officialInfoData.summary) }}</div>
                 </div>
                 <div v-if="officialInfoData.tuitionFee" class="official-field-row">
                   <span class="official-field-k">{{ t('officialTuitionLabel') }}</span>
@@ -5177,6 +5177,22 @@ input[type="checkbox"]:focus-visible {
 .kpi-tip-right {
   align-self: center;
   flex-shrink: 0;
+}
+
+/* v8: 多段课程简介全宽清晰排版 */
+.official-summary-block {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(61, 165, 217, 0.14);
+}
+.official-summary-text {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #263d4f;
+  white-space: pre-line;
+  word-break: break-word;
 }
 </style>
 
