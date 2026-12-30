@@ -89,13 +89,23 @@
             </button>
             <div v-show="accOpen.grades" class="acc-body">
               <div class="preset-bar compact-presets">
-                <button
-                  v-for="p in subjectPresets"
-                  :key="p.id"
-                  :class="['preset-pill sm-pill', { active: activePresetId === p.id }]"
-                  :disabled="loading"
-                  @click="applyPreset(p)"
-                >{{ presetLabel(p) }}</button>
+                <span v-for="p in subjectPresets" :key="p.id" class="pill-with-tip" @mouseleave="closeTip('preset_side_' + p.id)">
+                  <button
+                    :class="['preset-pill sm-pill has-tip', { active: activePresetId === p.id }]"
+                    :disabled="loading"
+                    @click="applyPreset(p)"
+                  >
+                    <span>{{ presetLabel(p) }}</span>
+                    <span
+                      class="info-dot"
+                      role="button"
+                      tabindex="0"
+                      @mouseenter="openTip('preset_side_' + p.id)"
+                      @click.stop="toggleTip('preset_side_' + p.id)"
+                    >!</span>
+                  </button>
+                  <span v-if="activeTip === 'preset_side_' + p.id" class="info-tip-pop">{{ presetTip(p) }}</span>
+                </span>
               </div>
               <!-- DSE 添加缩减为单行 -->
               <div class="add-subject-one-row">
@@ -161,7 +171,13 @@
                   <span>{{ priorityLabel(item) }}</span>
                 </label>
               </div>
-              <div class="mini-sub-title" style="margin-top:8px;">{{ t('disciplinePrompt') }}</div>
+              <div class="mini-sub-title with-tip-row" style="margin-top:8px;">
+                <span>{{ t('disciplinePrompt') }}</span>
+                <span class="info-tip-wrap" @mouseleave="closeTip('disc_side')">
+                  <button type="button" class="info-dot" @mouseenter="openTip('disc_side')" @click.stop="toggleTip('disc_side')">!</button>
+                  <span v-if="activeTip === 'disc_side'" class="info-tip-pop">{{ t('disciplinePromptTip') }}</span>
+                </span>
+              </div>
               <div class="preset-bar compact-presets">
                 <button
                   v-for="d in disciplineOptions.filter(x => x.value !== 'all')"
@@ -266,13 +282,23 @@
             <div class="rail-popover-body">
               <template v-if="railPopover === 'grades'">
                 <div class="preset-bar compact-presets">
+                  <span v-for="p in subjectPresets" :key="p.id" class="pill-with-tip" @mouseleave="closeTip('preset_rail_' + p.id)">
                   <button
-                    v-for="p in subjectPresets"
-                    :key="p.id"
-                    :class="['preset-pill sm-pill', { active: activePresetId === p.id }]"
+                    :class="['preset-pill sm-pill has-tip', { active: activePresetId === p.id }]"
                     :disabled="loading"
                     @click="applyPreset(p)"
-                  >{{ presetLabel(p) }}</button>
+                  >
+                    <span>{{ presetLabel(p) }}</span>
+                    <span
+                      class="info-dot"
+                      role="button"
+                      tabindex="0"
+                      @mouseenter="openTip('preset_rail_' + p.id)"
+                      @click.stop="toggleTip('preset_rail_' + p.id)"
+                    >!</span>
+                  </button>
+                  <span v-if="activeTip === 'preset_rail_' + p.id" class="info-tip-pop">{{ presetTip(p) }}</span>
+                </span>
                 </div>
                 <div class="add-subject-one-row">
                   <select v-model="newSubject" class="text-input one-row-subj">
@@ -322,7 +348,13 @@
                     <span>{{ priorityLabel(item) }}</span>
                   </label>
                 </div>
-                <div class="mini-sub-title" style="margin-top:8px;">{{ t('disciplinePrompt') }}</div>
+                <div class="mini-sub-title with-tip-row" style="margin-top:8px;">
+                <span>{{ t('disciplinePrompt') }}</span>
+                <span class="info-tip-wrap" @mouseleave="closeTip('disc_rail')">
+                  <button type="button" class="info-dot" @mouseenter="openTip('disc_rail')" @click.stop="toggleTip('disc_rail')">!</button>
+                  <span v-if="activeTip === 'disc_rail'" class="info-tip-pop">{{ t('disciplinePromptTip') }}</span>
+                </span>
+              </div>
                 <div class="preset-bar compact-presets">
                   <button
                     v-for="d in disciplineOptions.filter(x => x.value !== 'all')"
@@ -492,7 +524,6 @@
               </td>
               <td style="text-align:right; white-space:nowrap;">
                 <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
-                <button class="btn sm btn-ai-pill" @click.stop="openAiWithCourse(item)">{{ t('aiAskBtn') }}</button>
               </td>
             </tr>
           </tbody>
@@ -505,13 +536,28 @@
     <section v-if="activeTab === 'top20'" class="card glass-card">
       <div class="sort-mode-bar">
         <span class="field-label">{{ t('sortModeLabel') }}</span>
-        <button
+        <span
           v-for="m in sortModes"
           :key="m.value"
-          :class="['mode-pill', { active: top20SortMode === m.value }]"
-          :disabled="loading"
-          @click="changeTop20Mode(m.value)"
-        >{{ m.label }}</button>
+          class="pill-with-tip"
+          @mouseleave="closeTip('sort_' + m.value)"
+        >
+          <button
+            :class="['mode-pill has-tip', { active: top20SortMode === m.value }]"
+            :disabled="loading"
+            @click="changeTop20Mode(m.value)"
+          >
+            <span>{{ m.label }}</span>
+            <span
+              class="info-dot"
+              role="button"
+              tabindex="0"
+              @mouseenter="openTip('sort_' + m.value)"
+              @click.stop="toggleTip('sort_' + m.value)"
+            >!</span>
+          </button>
+          <span v-if="activeTip === 'sort_' + m.value" class="info-tip-pop">{{ m.tip }}</span>
+        </span>
       </div>
       <div v-if="displayedTop20.length" class="prog-list">
         <div
@@ -548,7 +594,6 @@
                 {{ t('matchShort') }} {{ item.compositeRankScore }}
               </span>
               <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
-              <button class="btn sm btn-ai-pill" @click.stop="openAiWithCourse(item)">{{ t('aiAskBtn') }}</button>
             </div>
           </div>
         </div>
@@ -608,7 +653,6 @@
               <td><span :class="['badge', item.gapStatus]">{{ formatStatus(item.gapStatus) }}</span></td>
               <td style="text-align:right; white-space:nowrap;">
                 <button class="btn sm ghost-btn" @click.stop="openDetailDrawer(item)">{{ t('detailBtn') }}</button>
-                <button class="btn sm btn-ai-pill" @click.stop="openAiWithCourse(item)">{{ t('aiAskBtn') }}</button>
               </td>
             </tr>
           </tbody>
@@ -1051,87 +1095,183 @@
         </div>
 
         <div class="modal-body">
-          <div class="detail-kpi-grid">
-            <div class="detail-kpi kpi-sky">
-              <span class="kpi-label">{{ t('colWeightedTotal') }}</span>
+          <div class="detail-kpi-grid detail-kpi-grid-5">
+            <div class="detail-kpi kpi-sky" @mouseleave="closeTip('kpi_weighted')">
+              <div class="kpi-label-row">
+                <span class="kpi-label">{{ t('colWeightedTotal') }}</span>
+                <span class="info-tip-wrap">
+                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_weighted')" @click.stop="toggleTip('kpi_weighted')">!</button>
+                  <span v-if="activeTip === 'kpi_weighted'" class="info-tip-pop kpi-pop">{{ buildWeightedExplain(detailCourse) }}</span>
+                </span>
+              </div>
               <strong class="kpi-val">{{ detailCourse.weightedTotal ?? t('pendingConfig') }}</strong>
             </div>
-            <div class="detail-kpi kpi-white">
-              <span class="kpi-label">{{ t('colMedLq') }}</span>
+
+            <div class="detail-kpi kpi-white" @mouseleave="closeTip('kpi_medlq')">
+              <div class="kpi-label-row">
+                <span class="kpi-label">{{ t('colMedLq') }}</span>
+                <span class="info-tip-wrap">
+                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_medlq')" @click.stop="toggleTip('kpi_medlq')">!</button>
+                  <span v-if="activeTip === 'kpi_medlq'" class="info-tip-pop kpi-pop">{{ buildGapFormulaZh(detailCourse) }}</span>
+                </span>
+              </div>
               <strong class="kpi-val">{{ detailCourse.median ?? '-' }} / {{ detailCourse.lowerQuartile ?? '-' }}</strong>
             </div>
-            <div class="detail-kpi kpi-sky">
-              <span class="kpi-label">{{ t('selectivityShort') }}</span>
+
+            <div class="detail-kpi kpi-sky" @mouseleave="closeTip('kpi_sel')">
+              <div class="kpi-label-row">
+                <span class="kpi-label">{{ t('selectivityShort') }}</span>
+                <span class="info-tip-wrap">
+                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_sel')" @click.stop="toggleTip('kpi_sel')">!</button>
+                  <span v-if="activeTip === 'kpi_sel'" class="info-tip-pop kpi-pop">{{ buildSelectivityFormulaZh(detailCourse) }}</span>
+                </span>
+              </div>
               <strong class="kpi-val">{{ detailCourse.selectivityPct != null ? Math.round(detailCourse.selectivityPct) + '%' : '-' }}</strong>
             </div>
-            <div class="detail-kpi kpi-coral">
-              <span class="kpi-label">{{ t('matchShort') }}</span>
+
+            <div class="detail-kpi kpi-coral" @mouseleave="closeTip('kpi_match')">
+              <div class="kpi-label-row">
+                <span class="kpi-label">{{ t('matchShort') }}</span>
+                <span class="info-tip-wrap">
+                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_match')" @click.stop="toggleTip('kpi_match')">!</button>
+                  <span v-if="activeTip === 'kpi_match'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildMatchFormulaZh(detailCourse) }}</span>
+                </span>
+              </div>
               <strong class="kpi-val">{{ detailCourse.compositeRankScore ?? '-' }}</strong>
+            </div>
+
+            <div class="detail-kpi kpi-white" @mouseleave="closeTip('kpi_pers')">
+              <div class="kpi-label-row">
+                <span class="kpi-label">{{ t('personalityFitShort') }}</span>
+                <span class="info-tip-wrap">
+                  <button type="button" class="info-dot" @mouseenter="openTip('kpi_pers')" @click.stop="toggleTip('kpi_pers')">!</button>
+                  <span v-if="activeTip === 'kpi_pers'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildPersonalityExplain(detailCourse) }}</span>
+                </span>
+              </div>
+              <strong class="kpi-val">{{ detailCourse.personalityFitPct != null ? Math.round(detailCourse.personalityFitPct) + '%' : '-' }}</strong>
             </div>
           </div>
 
           <div class="formula-banner" v-if="detailCourse.formulaBreakdown">
-            <div class="formula-title">
-              {{ t('formulaHeaderPrefix') }} ({{ t('formulaRuleLabel') }}: {{ lz(detailCourse.calculationMethodName) }} · {{ t('formulaOrderNote') }})
+            <div class="formula-title with-tip-row" @mouseleave="closeTip('formula_rule')">
+              <span>{{ t('formulaRuleLabel') }}：{{ lz(detailCourse.calculationMethodName) }}</span>
+              <span class="info-tip-wrap">
+                <button type="button" class="info-dot" @mouseenter="openTip('formula_rule')" @click.stop="toggleTip('formula_rule')">!</button>
+                <span v-if="activeTip === 'formula_rule'" class="info-tip-pop kpi-pop">{{ t('formulaOrderNote') }}</span>
+              </span>
             </div>
-            <code class="formula-expr">{{ lz(detailCourse.formulaBreakdown) }}</code>
-          </div>
-
-          <div v-if="detailCourse.steps && detailCourse.steps.length" class="drawer-section">
-            <div class="drawer-section-title">{{ t('stepDetailTitle') }}</div>
-            <div class="table-wrap">
-              <table class="data-table compact-table">
-                <thead>
-                  <tr>
-                    <th>{{ t('colSubject') }}</th>
-                    <th>{{ t('colRawGrade') }}</th>
-                    <th>{{ t('colConverted') }}</th>
-                    <th>{{ t('colWeight') }}</th>
-                    <th>{{ t('colWeighted') }}</th>
-                    <th>{{ t('colRole') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="s in detailCourse.steps" :key="s.subject + '_' + s.role">
-                    <td><strong>{{ s.subject }}</strong></td>
-                    <td>{{ s.rawGrade }}</td>
-                    <td>{{ s.convertedScore }}</td>
-                    <td>×{{ s.weight }}</td>
-                    <td><strong class="score-num">{{ s.weightedScore }}</strong></td>
-                    <td><span class="badge">{{ formatRoleZh(s.role) }}</span></td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="formula-expr-styled">
+              <template v-for="(seg, sidx) in parseFormulaSegments(detailCourse.formulaBreakdown)" :key="sidx">
+                <span v-if="seg.type === 'subject'" class="f-subj">{{ seg.text }}</span>
+                <span v-else-if="seg.type === 'grade'" class="f-grade">{{ seg.text }}</span>
+                <span v-else-if="seg.type === 'weighted'" class="f-weighted">{{ seg.text }}</span>
+                <span v-else>{{ seg.text }}</span>
+              </template>
+            </div>
+            <div v-if="detailCourse.steps && detailCourse.steps.length" class="formula-foot-row">
+              <button
+                type="button"
+                class="formula-toggle-btn"
+                @click="formulaDetailExpanded = !formulaDetailExpanded"
+              >
+                <span>{{ t('stepDetailTitle') }}</span>
+                <svg v-if="!formulaDetailExpanded" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div v-if="formulaDetailExpanded && detailCourse.steps && detailCourse.steps.length" class="formula-dropdown-panel">
+              <div class="table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>{{ t('colSubject') }}</th>
+                      <th>{{ t('colRawGrade') }}</th>
+                      <th>{{ t('colConverted') }}</th>
+                      <th>{{ t('colWeight') }}</th>
+                      <th>{{ t('colWeighted') }}</th>
+                      <th>{{ t('colRole') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="s in detailCourse.steps" :key="s.subject + '_' + s.role">
+                      <td><strong>{{ s.subject }}</strong></td>
+                      <td><span class="f-grade">{{ s.rawGrade }}</span></td>
+                      <td>{{ s.convertedScore }}</td>
+                      <td>×{{ s.weight }}</td>
+                      <td><strong class="score-num">{{ s.weightedScore }}</strong></td>
+                      <td><span class="badge">{{ formatRoleZh(s.role) }}</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="explain-grid">
-            <div class="explain-item"><strong>{{ t('gapFormulaTitle') }}</strong>{{ buildGapFormulaZh(detailCourse) }}</div>
-            <div class="explain-item"><strong>{{ t('selectivityFormulaTitle') }}</strong>{{ buildSelectivityFormulaZh(detailCourse) }}</div>
-            <div class="explain-item"><strong>{{ t('matchFormulaTitle') }}</strong>{{ buildMatchFormulaZh(detailCourse) }}</div>
-          </div>
-
-          <div v-if="detailCourse.notes && detailCourse.notes.length" class="formula-notes">
-            <strong>{{ t('systemNotesLabel') }}</strong>{{ lz(detailCourse.notes.join('；')) }}
+          <!-- JUPAS 官网实时抓取的课程资讯：简介、学费、项目网站网址 -->
+          <div class="official-info-card">
+            <div class="official-info-head">
+              <span class="official-info-title">{{ t('officialInfoTitle') }}</span>
+              <a
+                v-if="officialInfoData && officialInfoData.officialUrl"
+                :href="officialInfoData.officialUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="official-ext-link"
+              >{{ t('officialLinkText') }}</a>
+            </div>
+            <div v-if="officialInfoLoading" class="official-loading">{{ t('officialLoading') }}</div>
+            <template v-else-if="officialInfoData">
+              <div class="official-fields-grid">
+                <div v-if="officialInfoData.summary" class="official-field-row">
+                  <span class="official-field-k">{{ t('officialSummaryLabel') }}</span>
+                  <span class="official-field-v">{{ lz(officialInfoData.summary) }}</span>
+                </div>
+                <div v-if="officialInfoData.tuitionFee" class="official-field-row">
+                  <span class="official-field-k">{{ t('officialTuitionLabel') }}</span>
+                  <span class="official-field-v">{{ lz(officialInfoData.tuitionFee) }}</span>
+                </div>
+                <div v-if="officialInfoData.programmeWebsite" class="official-field-row">
+                  <span class="official-field-k">{{ t('officialWebsiteLabel') }}</span>
+                  <span class="official-field-v">
+                    <a :href="officialInfoData.programmeWebsite" target="_blank" rel="noopener noreferrer" class="official-site-link">
+                      {{ officialInfoData.programmeWebsite }}
+                    </a>
+                  </span>
+                </div>
+                <div v-for="(fld, fidx) in (officialInfoData.fields || [])" :key="fidx" class="official-field-row">
+                  <span class="official-field-k">{{ lz(fld.label) }}</span>
+                  <span class="official-field-v">{{ lz(fld.value) }}</span>
+                </div>
+              </div>
+              <p v-if="officialInfoData.dbRemark" class="official-remark">{{ lz(officialInfoData.dbRemark) }}</p>
+              <p v-if="!officialInfoData.summary && !officialInfoData.tuitionFee && !officialInfoData.programmeWebsite && !(officialInfoData.fields && officialInfoData.fields.length) && !officialInfoData.dbRemark" class="official-fallback">
+                {{ t('officialFallbackTip') }}
+              </p>
+            </template>
           </div>
         </div>
 
-        <div class="modal-foot between-foot">
-          <button class="btn soft-brand-btn" @click="openAiWithCourse(detailCourse)">
-            {{ t('askAiAboutCourse') }}
+        <div class="modal-foot end-foot">
+          <button class="btn soft-brand-btn ai-detail-btn" @click="openAiWithCourse(detailCourse)">
+            <svg class="ai-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="currentColor"/></svg>
+            <span>{{ t('askAiAboutCourse') }}</span>
           </button>
-          <button class="btn ghost-btn" @click="detailCourse = null">{{ t('close') }}</button>
         </div>
       </div>
     </div>
 
     <!-- 右下角：实时变动差异对话框气泡 + AI 助手上拉抽屉 -->
     <div class="ai-float-anchor">
-      <!-- 实时变动后的对话框气泡（未展开抽屉时显示差异，点击可上拉展开并追问） -->
+      <!-- 实时变动后的对话框气泡（右上角并列向上展开箭头与叉，无底部文字提示） -->
       <div v-if="simSummary && !aiFloatOpen" class="diff-dialog-bubble">
         <div class="diff-bubble-head">
           <span class="diff-bubble-title">{{ t('aiDiffTitle') }}</span>
-          <button class="btn-close dark sm-x" @click="simSummary = null">×</button>
+          <div class="diff-bubble-actions">
+            <button type="button" class="ai-icon-btn" :title="t('aiExpandTall')" @click="openAiFromDiff">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+            <button type="button" class="ai-icon-btn" :title="t('close')" @click="simSummary = null">×</button>
+          </div>
         </div>
         <div class="diff-bubble-body">
           <div class="diff-main-line">{{ lz(simSummary.headline) }}</div>
@@ -1139,41 +1279,40 @@
             {{ lz(simSummary.statusChanges.join('；')) }}
           </div>
         </div>
-        <button class="diff-pull-btn" @click="openAiFromDiff">
-          {{ t('aiPullUpAsk') }}
-        </button>
       </div>
 
-      <!-- 上拉抽屉式 AI 助手 -->
+      <!-- 上拉抽屉式 AI 助手（极简版） -->
       <div v-if="aiFloatOpen" :class="['ai-pullup-drawer', { tall: aiDrawerTall }]">
-        <div class="ai-pull-handle" @click="aiDrawerTall = !aiDrawerTall" :title="aiDrawerTall ? t('aiCollapseStd') : t('aiExpandTall')">
+        <div class="ai-pull-handle" @click="aiDrawerTall = !aiDrawerTall">
           <span class="pull-bar"></span>
         </div>
         <div class="ai-float-head">
-          <div>
-            <div class="ai-float-title">{{ t('aiFloatTitle') }}</div>
-            <div class="ai-float-sub">{{ t('aiFloatSub') }}</div>
+          <div class="ai-float-title-row">
+            <svg class="ai-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="currentColor"/></svg>
+            <span class="ai-float-title">{{ t('aiFloatTitle') }}</span>
           </div>
           <div class="ai-head-actions">
-            <button class="ai-head-btn" @click="aiDrawerTall = !aiDrawerTall">
-              {{ aiDrawerTall ? t('aiCollapseStd') : t('aiExpandTall') }}
+            <button
+              type="button"
+              class="ai-icon-btn"
+              :title="aiDrawerTall ? t('aiCollapseStd') : t('aiExpandTall')"
+              @click="aiDrawerTall = !aiDrawerTall"
+            >
+              <svg v-if="!aiDrawerTall" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <button class="ai-head-btn" @click="clearCurrentAiChat">{{ t('clearChat') }}</button>
-            <button class="ai-head-btn close-x" @click="aiFloatOpen = false">×</button>
+            <button type="button" class="ai-icon-btn" :title="t('close')" @click="aiFloatOpen = false">×</button>
           </div>
         </div>
 
-        <!-- 上下文控制区：整体变化 / 已选课程勾选芯片 + 手动输入课程代码 -->
+        <!-- 指定课程勾选（向下展开，类似人格板块） -->
         <div class="ai-context-bar">
-          <div class="ai-mode-row">
-            <button
-              :class="['ai-mode-pill', { active: aiScopeMode === 'overall' }]"
-              @click="aiScopeMode = 'overall'"
-            >{{ t('aiModeOverall') }}</button>
-            <button
-              :class="['ai-mode-pill', { active: aiScopeMode === 'selected' }]"
-              @click="aiScopeMode = 'selected'"
-            >{{ t('aiModeSelected') }} ({{ aiSelectedCodes.length }})</button>
+          <label class="ai-specify-toggle">
+            <input type="checkbox" v-model="aiSpecifyOpen" @change="onToggleAiSpecify" />
+            <span>{{ t('specifyCourseLabel') }}</span>
+            <span v-if="aiSelectedCodes.length" class="ai-count-pill">{{ aiSelectedCodes.length }}</span>
+          </label>
+          <div v-if="aiSpecifyOpen" class="ai-specify-body">
             <div class="ai-manual-code-box">
               <input
                 v-model="aiManualCode"
@@ -1183,12 +1322,12 @@
               />
               <button class="btn sm soft-sky-btn" @click="addManualAiCode" :disabled="!aiManualCode.trim()">+</button>
             </div>
-          </div>
-          <div v-if="aiSelectedCodes.length" class="ai-selected-chips">
-            <span v-for="code in aiSelectedCodes" :key="code" class="ai-code-chip">
-              {{ code }}
-              <button class="ai-chip-x" @click="toggleAiCourse(code)">×</button>
-            </span>
+            <div v-if="aiSelectedCodes.length" class="ai-selected-chips">
+              <span v-for="code in aiSelectedCodes" :key="code" class="ai-code-chip">
+                {{ code }}
+                <button class="ai-chip-x" @click="toggleAiCourse(code)">×</button>
+              </span>
+            </div>
           </div>
           <div v-if="simSummary" class="ai-inline-diff">
             <strong>{{ t('aiDiffTitle') }}：</strong>{{ lz(simSummary.headline) }}
@@ -1198,7 +1337,6 @@
 
         <div class="ai-float-messages" ref="aiMessagesEl">
           <div v-if="!currentAiMessages.length && !aiBusy" class="ai-empty-state">
-            <p>{{ t('aiWelcomeTip') }}</p>
             <button class="btn sm soft-brand-btn" @click="generateQuickAiOverview" :disabled="!subjectList.length">
               {{ t('aiQuickSummaryBtn') }}
             </button>
@@ -1238,14 +1376,21 @@
             :disabled="aiBusy || !aiFloatInput.trim()"
             @click="submitFloatQuestion"
           >{{ t('sendBtn') }}</button>
+          <button
+            type="button"
+            class="ai-refresh-btn"
+            :title="t('clearChat')"
+            @click="clearCurrentAiChat"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
         </div>
       </div>
 
-      <!-- 平时底部常驻入口按钮：AI 助手 -->
+      <!-- 平时底部常驻入口按钮：AI 助手（四角星图标，无数字徽标提醒） -->
       <button class="ai-fab" @click="toggleAiFloat">
-        <span class="ai-fab-dot"></span>
+        <svg class="ai-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="currentColor"/></svg>
         <span>{{ t('aiFabLabel') }}</span>
-        <span v-if="aiSelectedCodes.length" class="ai-fab-badge">{{ aiSelectedCodes.length }}</span>
       </button>
     </div>
 
@@ -1258,7 +1403,7 @@
 <script setup>
 import { reactive, ref, computed, onMounted, nextTick } from 'vue'
 import { jupasApi, authApi, authStorage, adminApi } from './api'
-import { LANG_STORAGE_KEY, LANG_OPTIONS, MESSAGES, SUBJECT_NAMES, PRIORITY_LABELS, TRAIT_LABELS, DISCIPLINE_LABELS, PRESET_LABELS, QUICK_QUESTIONS, formatRoleI18n, localizeZh } from './i18n'
+import { LANG_STORAGE_KEY, LANG_OPTIONS, MESSAGES, SUBJECT_NAMES, PRIORITY_LABELS, TRAIT_LABELS, DISCIPLINE_LABELS, PRESET_LABELS, PRESET_TIPS, QUICK_QUESTIONS, formatRoleI18n, localizeZh } from './i18n'
 
 
 // =========================================================================
@@ -1277,6 +1422,19 @@ function t(key) {
 function lz(text) {
   return localizeZh(text, lang.value)
 }
+function formatApiError(err, fallbackKey = 'errBackendNotReady') {
+  const serverMsg = err?.response?.data?.message
+  if (serverMsg) return lz(String(serverMsg))
+  const raw = String(err?.message || '')
+  const lower = raw.toLowerCase()
+  if (lower.includes('network error') || lower.includes('failed to fetch') || err?.code === 'ERR_NETWORK') {
+    return t('errNetwork')
+  }
+  if (lower.includes('timeout') || err?.code === 'ECONNABORTED') {
+    return t('errTimeout')
+  }
+  return raw ? lz(raw) : t(fallbackKey)
+}
 function progName(item) {
   if (!item) return ''
   if (lang.value === 'en') return item.nameEn || item.nameZh || item.jupasCode
@@ -1287,6 +1445,21 @@ function disciplineLabel(val) {
 }
 function presetLabel(preset) {
   return PRESET_LABELS[preset.id]?.[lang.value] || lz(preset.name)
+}
+function presetTip(preset) {
+  return PRESET_TIPS[preset.id]?.[lang.value] || lz(preset.name)
+}
+
+// 通用 (!) 小圆圈提示弹窗状态（悬停/点击展开，鼠标移开消失）
+const activeTip = ref(null)
+function openTip(key) {
+  activeTip.value = key
+}
+function closeTip(key) {
+  if (!key || activeTip.value === key) activeTip.value = null
+}
+function toggleTip(key) {
+  activeTip.value = activeTip.value === key ? null : key
 }
 function priorityLabel(p) {
   return PRIORITY_LABELS[p]?.[lang.value] || p
@@ -1349,10 +1522,10 @@ function applyPersonalityPreset(scores) {
 }
 const top20SortMode = ref('best_fit')
 const sortModes = computed(() => [
-  { value: 'best_fit',    label: t('sortBestFit') },
-  { value: 'selectivity', label: t('sortSelectivity') },
-  { value: 'safe_first',  label: t('sortSafeFirst') },
-  { value: 'stretch',     label: t('sortStretch') }
+  { value: 'best_fit',    label: t('sortBestFit'),    tip: t('sortBestFitTip') },
+  { value: 'selectivity', label: t('sortSelectivity'), tip: t('sortSelectivityTip') },
+  { value: 'safe_first',  label: t('sortSafeFirst'),  tip: t('sortSafeFirstTip') },
+  { value: 'stretch',     label: t('sortStretch'),    tip: t('sortStretchTip') }
 ])
 
 const priorityOptions = ['高薪', '成為專業人士', '快樂', '工作與生活平衡', '準時下班', '壓力低', '應用過往知識']
@@ -1388,7 +1561,7 @@ const gradeOptions = ['5**', '5*', '5', '4', '3', '2', '1', 'U', 'Attained']
 const subjectPresets = [
   {
     id: 'default_sci',
-    name: '默认 · 经典理科 (物化生)',
+    name: '经典理科 (物化生)',
     grades: { CHI: '5', ENG: '5', MATH_CP: '5', PHY: '5', CHEM: '5', BIO: '5' }
   },
   {
@@ -1528,8 +1701,117 @@ function toggleRailPopover(sec) {
   railPopover.value = railPopover.value === sec ? null : sec
 }
 
+const formulaDetailExpanded = ref(false)
+const officialInfoLoading = ref(false)
+const officialInfoData = ref(null)
+const officialInfoCache = new Map()
+const aiSpecifyOpen = ref(false)
+
+function onToggleAiSpecify() {
+  aiScopeMode.value = aiSpecifyOpen.value ? 'selected' : 'overall'
+}
+
+async function loadOfficialInfo(jupasCode) {
+  const code = String(jupasCode || '').trim().toUpperCase()
+  if (!code) return
+  const apiLang = lang.value === 'en' ? 'en' : 'tc'
+  const cacheKey = `${code}_${apiLang}`
+  if (officialInfoCache.has(cacheKey)) {
+    officialInfoData.value = officialInfoCache.get(cacheKey)
+    return
+  }
+  officialInfoLoading.value = true
+  officialInfoData.value = null
+  try {
+    const res = await jupasApi.officialInfo(code, apiLang)
+    const data = res?.data || res || null
+    if (data) {
+      officialInfoCache.set(cacheKey, data)
+      officialInfoData.value = data
+    }
+  } catch (e) {
+    officialInfoData.value = {
+      jupasCode: code,
+      officialUrl: '',
+      fields: [],
+      summary: '',
+      dbRemark: ''
+    }
+  } finally {
+    officialInfoLoading.value = false
+  }
+}
+
 function openDetailDrawer(item) {
   detailCourse.value = item
+  formulaDetailExpanded.value = false
+  activeTip.value = null
+  if (item && item.jupasCode) {
+    loadOfficialInfo(item.jupasCode)
+  }
+}
+
+function parseFormulaSegments(raw) {
+  if (!raw) return []
+  let expr = lz(String(raw)).trim()
+  // 去掉开头重复的规则名（如 "E+M+Best3 + 0.2×6th: "）
+  const colonIdx = expr.indexOf(':')
+  if (colonIdx > 0 && colonIdx < 48 && !expr.slice(0, colonIdx).includes('(')) {
+    expr = expr.slice(colonIdx + 1).trim()
+  }
+  const segments = []
+  // 匹配类似 ENG(5=5.50×1.5=8.25) 或 MATH_CP(5**=8.50×1=8.50)
+  const tokenRe = /([A-Z0-9_]+)\(([^=()]+)=([^=()]+)=([^()]+)\)/g
+  let last = 0
+  let m
+  while ((m = tokenRe.exec(expr)) !== null) {
+    if (m.index > last) {
+      segments.push({ type: 'plain', text: expr.slice(last, m.index) })
+    }
+    segments.push({ type: 'subject', text: m[1] })
+    segments.push({ type: 'plain', text: '(' })
+    segments.push({ type: 'grade', text: m[2].trim() })
+    segments.push({ type: 'plain', text: '：' + m[3].trim() + '=' })
+    segments.push({ type: 'weighted', text: m[4].trim() })
+    segments.push({ type: 'plain', text: ')' })
+    last = tokenRe.lastIndex
+  }
+  if (last < expr.length) {
+    const tail = expr.slice(last)
+    // 如果尾部有 "= 38.75" 总分，高亮总分数字
+    const eqIdx = tail.lastIndexOf('=')
+    if (eqIdx >= 0) {
+      segments.push({ type: 'plain', text: tail.slice(0, eqIdx + 1) + ' ' })
+      segments.push({ type: 'weighted', text: tail.slice(eqIdx + 1).trim() })
+    } else {
+      segments.push({ type: 'plain', text: tail })
+    }
+  }
+  return segments
+}
+
+function buildWeightedExplain(item) {
+  if (!item) return ''
+  const rule = lz(item.calculationMethodName || '')
+  if (lang.value === 'en') {
+    return `Calculated using rule "${rule}" (weighted first, then best qualifying subjects selected).`
+  }
+  return lang.value === 'zh-CN'
+    ? `按规则「${rule}」先加权再挑选最佳科目得出加权总分。`
+    : `按規則「${rule}」先加權再挑選最佳科目得出加權總分。`
+}
+
+function buildPersonalityExplain(item) {
+  if (!item || item.personalityFitPct == null) {
+    return t('personalityOffExplain')
+  }
+  const pct = Math.round(item.personalityFitPct)
+  if (lang.value === 'en') {
+    return `Your WSC-IRE 6-type personality profile matches this programme at ${pct}%.`
+  }
+  return lang.value === 'zh-CN'
+    ? `你的 WSC-IRE 六型人格画像与该课程的契合度为 ${pct}%。`
+    : `你的 WSC-IRE 六型人格畫像與該課程的契合度為 ${pct}%。`
 }
 
 function toggleAiCourse(code) {
@@ -1540,6 +1822,7 @@ function toggleAiCourse(code) {
     aiSelectedCodes.value.splice(idx, 1)
   } else {
     aiSelectedCodes.value.push(norm)
+    aiSpecifyOpen.value = true
     aiScopeMode.value = 'selected'
   }
 }
@@ -1588,8 +1871,10 @@ function openAiWithCourse(item) {
     if (!aiSelectedCodes.value.includes(code)) {
       aiSelectedCodes.value.push(code)
     }
+    aiSpecifyOpen.value = true
     aiScopeMode.value = 'selected'
   }
+  detailCourse.value = null
   aiFloatOpen.value = true
   scrollAiToBottom()
 }
@@ -1672,7 +1957,7 @@ async function sendAssistantMessage(rawQuestion) {
     chatHistories[key].push({ role: 'assistant', content: res?.answer || '暂未收到回复，请检查 Render 的 LLM_API_KEY 配置。' })
   } catch (err) {
     const msg = err?.response?.data?.message || err.message
-    chatHistories[key].push({ role: 'assistant', content: 'AI 助手回复失败：' + msg })
+    chatHistories[key].push({ role: 'assistant', content: t('errAiReplyFailed') + formatApiError(err) })
   } finally {
     aiBusy.value = false
     scrollAiToBottom()
@@ -1828,7 +2113,7 @@ function buildInput(includeAi = false, overrideCodes = null) {
 }
 
 async function runGapOnly() {
-  if (!subjectList.value.length) { errorMsg.value = '请先添加至少一门 DSE 科目成绩。'; return }
+  if (!subjectList.value.length) { errorMsg.value = t('errNeedSubject'); return }
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1836,14 +2121,14 @@ async function runGapOnly() {
     gapResults.value = gapRes.results || []
     disclaimer.value = gapRes.disclaimer || disclaimer.value
   } catch (err) {
-    errorMsg.value = '意向分析失败：' + (err?.response?.data?.message || err.message || '请确认后端 8080 端口运行中')
+    errorMsg.value = t('errGapFailed') + formatApiError(err)
   } finally {
     loading.value = false
   }
 }
 
 async function runAll() {
-  if (!subjectList.value.length) { errorMsg.value = '请先添加至少一门 DSE 科目成绩。'; return }
+  if (!subjectList.value.length) { errorMsg.value = t('errNeedSubject'); return }
   loading.value = true
   errorMsg.value = ''
   try {
@@ -1858,7 +2143,7 @@ async function runAll() {
     disclaimer.value = topRes.disclaimer || gapRes.disclaimer || disclaimer.value
     await loadEligible()
   } catch (err) {
-    errorMsg.value = 'API 调用失败：' + (err?.response?.data?.message || err.message || '请确认 Java 后端已在 8080 端口启动')
+    errorMsg.value = t('errApiFailed') + formatApiError(err)
   } finally {
     loading.value = false
   }
@@ -1888,7 +2173,7 @@ async function fetchAiAdvice(item) {
     chatHistories[code] = [{ role: 'assistant', content: ans }]
     scrollAiToBottom()
   } catch (err) {
-    errorMsg.value = `生成 ${code} AI 建议失败：` + (err?.response?.data?.message || err.message)
+    errorMsg.value = t('errAiAdviceFailed') + formatApiError(err)
   } finally {
     aiLoading[code] = false
   }
@@ -1920,7 +2205,7 @@ async function sendFollowUp(item, presetQuestion = null) {
     scrollAiToBottom()
   } catch (err) {
     const msg = err?.response?.data?.message || err.message
-    chatHistories[code].push({ role: 'assistant', content: '追问失败：' + msg })
+    chatHistories[code].push({ role: 'assistant', content: t('errAiReplyFailed') + formatApiError(err) })
   } finally {
     aiLoading[code] = false
   }
@@ -1947,7 +2232,7 @@ async function adjustSubject(subj, delta) {
     weightProfile.value = topRes.weightProfile || null
     await loadEligible()
   } catch (err) {
-    errorMsg.value = '模拟调用失败：' + (err?.response?.data?.message || err.message)
+    errorMsg.value = t('errSimFailed') + formatApiError(err)
   } finally {
     loading.value = false
   }
@@ -1963,7 +2248,7 @@ async function loadEligible() {
     })
     eligibleItems.value = res.items || []
   } catch (err) {
-    errorMsg.value = '筛选合资格清单失败：' + (err?.response?.data?.message || err.message)
+    errorMsg.value = t('errEligibleFailed') + formatApiError(err)
   }
 }
 
@@ -1978,7 +2263,7 @@ async function changeTop20Mode(mode) {
     top20Results.value = topRes.top20 || []
     weightProfile.value = topRes.weightProfile || weightProfile.value
   } catch (err) {
-    errorMsg.value = '切换排序方案失败：' + (err?.response?.data?.message || err.message)
+    errorMsg.value = t('errSortFailed') + formatApiError(err)
   } finally {
     loading.value = false
   }
@@ -2200,7 +2485,7 @@ async function handleSaveProfile(overwriteCurrent = false) {
       savedProfiles.value = list
     }
   } catch (err) {
-    errorMsg.value = '保存组合失败：' + (err?.response?.data?.message || err.message)
+    errorMsg.value = t('errSaveProfileFailed') + formatApiError(err)
   } finally {
     savingProfile.value = false
   }
@@ -2239,7 +2524,7 @@ async function handleDeleteProfile(sp) {
       savedProfiles.value = list
     }
   } catch (err) {
-    errorMsg.value = '删除组合失败：' + (err?.response?.data?.message || err.message)
+    errorMsg.value = t('errDeleteProfileFailed') + formatApiError(err)
   }
 }
 
@@ -2265,7 +2550,7 @@ async function submitAuth() {
     await refreshSavedProfiles(true)
     await runAll()
   } catch (err) {
-    authError.value = err?.response?.data?.message || err.message || '认证失败'
+    authError.value = formatApiError(err, 'errAuthFailed')
   } finally {
     authLoading.value = false
   }
@@ -4255,5 +4540,527 @@ onMounted(bootstrapApp)
   .detail-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+
+/* ==================== v5 精细化样式补丁（严格蓝橙白灰体系） ==================== */
+.preset-mini {
+  appearance: none;
+  border: 1px solid rgba(61, 165, 217, 0.34);
+  background: rgba(61, 165, 217, 0.08);
+  color: #1f6f99;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+  line-height: 1.25;
+}
+.preset-mini:hover {
+  background: rgba(61, 165, 217, 0.18);
+  border-color: #3da5d9;
+  color: #145374;
+  transform: translateY(-1px);
+}
+.preset-mini:active {
+  background: #3da5d9;
+  color: #ffffff;
+}
+
+/* 通用 (!) 小圆圈提示弹窗 */
+.pill-with-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.with-tip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.info-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.info-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(61, 165, 217, 0.55);
+  background: rgba(255, 255, 255, 0.92);
+  color: #2484b5;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.info-dot:hover {
+  background: #3da5d9;
+  border-color: #3da5d9;
+  color: #ffffff;
+}
+.preset-pill.has-tip,
+.mode-pill.has-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.preset-pill.active .info-dot,
+.mode-pill.active .info-dot {
+  border-color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+.preset-pill.active .info-dot:hover,
+.mode-pill.active .info-dot:hover {
+  background: #ffffff;
+  color: #2484b5;
+}
+.info-tip-pop {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 160;
+  min-width: 140px;
+  max-width: 260px;
+  width: max-content;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(61, 165, 217, 0.38);
+  box-shadow: 0 8px 22px rgba(24, 58, 84, 0.14);
+  color: #2c4152;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.info-tip-pop.kpi-pop {
+  top: calc(100% + 6px);
+  bottom: auto;
+  left: 0;
+  transform: none;
+  min-width: 200px;
+  max-width: 280px;
+}
+.info-tip-pop.kpi-pop-right {
+  left: auto;
+  right: 0;
+}
+
+/* 四角星 SVG 图标 */
+.ai-star-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: currentColor;
+}
+.ai-fab .ai-star-svg {
+  width: 16px;
+  height: 16px;
+  color: #f28482;
+}
+.ai-float-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1f7fb0;
+}
+.ai-float-title-row .ai-star-svg {
+  color: #f28482;
+}
+
+/* AI 助手极简图标按钮 + 圆形刷新按钮 */
+.diff-bubble-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ai-icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(61, 165, 217, 0.28);
+  background: rgba(61, 165, 217, 0.08);
+  color: #236e96;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.ai-icon-btn:hover {
+  background: rgba(61, 165, 217, 0.2);
+  border-color: #3da5d9;
+  color: #144d6b;
+}
+.ai-refresh-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(61, 165, 217, 0.32);
+  background: rgba(61, 165, 217, 0.1);
+  color: #1f7fb0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background 0.15s ease, transform 0.2s ease, border-color 0.15s ease;
+}
+.ai-refresh-btn:hover {
+  background: rgba(242, 132, 130, 0.16);
+  border-color: rgba(242, 132, 130, 0.55);
+  color: #d95d5b;
+  transform: rotate(90deg);
+}
+
+/* AI 助手 指定课程勾选向下展开 */
+.ai-specify-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #27485e;
+  cursor: pointer;
+  user-select: none;
+}
+.ai-specify-toggle input[type="checkbox"] {
+  accent-color: #3da5d9;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+.ai-count-pill {
+  background: rgba(242, 132, 130, 0.18);
+  color: #c85654;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ai-specify-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 详情弹窗：5 个 KPI 卡片 + 算式强化 + 官网资讯卡片 */
+.course-detail-modal {
+  max-width: 780px !important;
+}
+.detail-kpi-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .detail-kpi-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kpi-label-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.formula-expr-styled {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #233b4d;
+  word-break: break-word;
+  margin-top: 6px;
+}
+.f-subj {
+  font-weight: 700;
+  color: #27485e;
+}
+.f-grade {
+  font-weight: 800;
+  color: #e06765;
+}
+.f-weighted {
+  font-weight: 800;
+  color: #1f7fb0;
+}
+.formula-foot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.formula-toggle-btn {
+  border: 1px solid rgba(61, 165, 217, 0.36);
+  background: rgba(61, 165, 217, 0.1);
+  color: #1f7fb0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.formula-toggle-btn:hover {
+  background: #3da5d9;
+  color: #ffffff;
+}
+
+.official-info-card {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(61, 165, 217, 0.24);
+  background: linear-gradient(135deg, rgba(61, 165, 217, 0.05), rgba(255, 255, 255, 0.96) 55%, rgba(242, 132, 130, 0.05));
+}
+.official-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.official-info-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f6f99;
+}
+.official-ext-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e06765;
+  text-decoration: none;
+}
+.official-ext-link:hover {
+  text-decoration: underline;
+}
+.official-loading,
+.official-fallback {
+  font-size: 12.5px;
+  color: #5b7285;
+  margin: 4px 0 0;
+}
+.official-summary {
+  font-size: 13px;
+  color: #2b4254;
+  line-height: 1.55;
+  margin: 0 0 8px;
+}
+.official-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.official-field-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(61, 165, 217, 0.14);
+}
+.official-field-k {
+  font-weight: 700;
+  color: #246a8f;
+}
+.official-field-v {
+  color: #2c4152;
+  word-break: break-word;
+}
+.official-remark {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(61, 165, 217, 0.22);
+  font-size: 12px;
+  color: #51687a;
+  line-height: 1.5;
+}
+.modal-foot.end-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.ai-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==================== v6 视觉精修：纯色主题按钮、紧凑分数选框、下拉框与白色勾选 ==================== */
+.soft-brand-btn,
+.ai-send-btn,
+.ai-detail-btn {
+  background: #3da5d9 !important;
+  border: 1px solid #3da5d9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(61, 165, 217, 0.24);
+}
+.soft-brand-btn:hover:not(:disabled),
+.ai-send-btn:hover:not(:disabled),
+.ai-detail-btn:hover:not(:disabled) {
+  background: #2b92c6 !important;
+  border-color: #2b92c6 !important;
+}
+.soft-brand-btn:disabled,
+.ai-send-btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.ai-fab {
+  background: #3da5d9 !important;
+  border: 1px solid #3da5d9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 22px rgba(61, 165, 217, 0.34) !important;
+}
+.ai-fab:hover {
+  background: #2b92c6 !important;
+  border-color: #2b92c6 !important;
+}
+.ai-fab .ai-star-svg {
+  color: #ffffff !important;
+}
+
+.one-row-add {
+  background: #3da5d9 !important;
+  border: 1px solid #3da5d9 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.one-row-add:hover:not(:disabled) {
+  background: #2b92c6 !important;
+}
+
+.preset-pill.active,
+.mode-pill.active {
+  background: #3da5d9 !important;
+  border-color: #3da5d9 !important;
+  color: #ffffff !important;
+}
+.preset-mini {
+  background: rgba(61, 165, 217, 0.12);
+  border: 1px solid rgba(61, 165, 217, 0.42);
+  color: #1c6b94;
+}
+.preset-mini:hover {
+  background: #3da5d9;
+  border-color: #3da5d9;
+  color: #ffffff;
+}
+
+/* 缩小添加课程的分数下拉宽度 */
+.one-row-grade {
+  width: 52px !important;
+  min-width: 50px !important;
+  max-width: 54px !important;
+  flex: 0 0 52px !important;
+  padding: 5px 18px 5px 6px !important;
+  font-size: 12px !important;
+}
+
+/* 全局优化下拉选框 UI（自定义主题蓝箭头 + 圆角 + 焦点高光） */
+select.text-input,
+select.grade-select,
+select.filter-select,
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%233da5d9' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 12px 12px;
+  padding-right: 26px !important;
+  border: 1px solid rgba(61, 165, 217, 0.34);
+  border-radius: 10px;
+  color: #1f394d;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+select.one-row-grade {
+  background-position: right 5px center;
+  background-size: 10px 10px;
+  padding-right: 18px !important;
+}
+select:hover:not(:disabled) {
+  border-color: #3da5d9;
+  background-color: #fafdff;
+}
+select:focus {
+  outline: none;
+  border-color: #3da5d9;
+  box-shadow: 0 0 0 3px rgba(61, 165, 217, 0.18);
+}
+
+/* 全局优化复选框打勾：纯白勾选符号 + 主题蓝底色 */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  border: 1.5px solid rgba(61, 165, 217, 0.55);
+  border-radius: 5px;
+  background-color: #ffffff;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="checkbox"]:hover {
+  border-color: #3da5d9;
+}
+input[type="checkbox"]:checked {
+  background-color: #3da5d9;
+  border-color: #3da5d9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3.2 8.4 6.6 11.6 12.8 4.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(61, 165, 217, 0.22);
+}
+
+/* 算式下拉栏（逐科明细无缝展开） */
+.formula-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.formula-dropdown-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(61, 165, 217, 0.28);
+}
+.official-site-link {
+  color: #1f7fb0;
+  text-decoration: none;
+  word-break: break-all;
+}
+.official-site-link:hover {
+  text-decoration: underline;
+  color: #e06765;
+}
 </style>
 

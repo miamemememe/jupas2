@@ -54,6 +54,7 @@ export const jupasApi = {
   top20: (payload, sortMode = 'best_fit') =>
     api.post('/jupas/top20', payload, { params: { sortMode } }).then(unwrap),
   eligible: (payload) => api.post('/jupas/eligible', payload).then(unwrap),
+  officialInfo: (jupasCode, lang = 'tc') => api.get(`/jupas/programmes/${encodeURIComponent(jupasCode)}/official-info`, { params: { lang }, timeout: 12000 }).then(unwrap),
   aiChat: (payload) => api.post('/jupas/ai-chat', payload, { timeout: 65000 }).then(unwrap),
   submitQuestionnaire: (payload) => api.post('/jupas/questionnaire', payload).then(unwrap)
 }

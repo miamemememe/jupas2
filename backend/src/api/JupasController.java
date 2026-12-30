@@ -19,6 +19,7 @@ import jupas.core.DynamicWeightingService;
 import jupas.core.AiAdviceService;
 import jupas.core.DraftReviewService;
 import jupas.core.JupasDataCacheService;
+import jupas.core.JupasOfficialInfoService;
 import jupas.core.JupasRuleEngineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -52,6 +53,7 @@ public class JupasController {
     private final DraftReviewService draftReviewService;
     private final ObjectMapper objectMapper;
     private final JupasDataCacheService cacheService;
+    private final JupasOfficialInfoService officialInfoService;
 
     public JupasController(
             JupasRuleEngineService engineService,
@@ -66,7 +68,8 @@ public class JupasController {
             JupasBusinessConfig config,
             DraftReviewService draftReviewService,
             ObjectMapper objectMapper,
-            JupasDataCacheService cacheService
+            JupasDataCacheService cacheService,
+            JupasOfficialInfoService officialInfoService
     ) {
         this.engineService = engineService;
         this.weightingService = weightingService;
@@ -81,6 +84,7 @@ public class JupasController {
         this.draftReviewService = draftReviewService;
         this.objectMapper = objectMapper;
         this.cacheService = cacheService;
+        this.officialInfoService = officialInfoService;
     }
 
     // =========================================================================
@@ -246,6 +250,15 @@ public class JupasController {
     // =========================================================================
     // 3. AI 升学顾问（1 个独立慢接口，统一承接首轮建议与多轮追问）
     // =========================================================================
+
+    @GetMapping("/jupas/programmes/{jupasCode}/official-info")
+    @Operation(summary = "8b. 实时抓取 JUPAS 官网课程公开资讯（带内存缓存）")
+    public ApiResponse<Map<String, Object>> officialProgrammeInfo(
+            @PathVariable String jupasCode,
+            @RequestParam(defaultValue = "tc") String lang
+    ) {
+        return ApiResponse.ok(officialInfoService.fetchOfficialInfo(jupasCode, lang));
+    }
 
     @PostMapping("/jupas/ai-chat")
     @Operation(summary = "9. 单门课程 AI 追分建议与多轮追问（AI 顾问）")
