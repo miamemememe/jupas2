@@ -102,7 +102,7 @@
                       tabindex="0"
                       @mouseenter="openTip('preset_side_' + p.id)"
                       @click.stop="toggleTip('preset_side_' + p.id)"
-                    >?</span>
+                    ><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></span>
                   </button>
                   <span v-if="activeTip === 'preset_side_' + p.id" class="info-tip-pop">{{ presetTip(p) }}</span>
                 </span>
@@ -174,7 +174,7 @@
               <div class="mini-sub-title with-tip-row" style="margin-top:8px;">
                 <span>{{ t('disciplinePrompt') }}</span>
                 <span class="info-tip-wrap" @mouseleave="closeTip('disc_side')">
-                  <button type="button" class="info-dot" @mouseenter="openTip('disc_side')" @click.stop="toggleTip('disc_side')">?</button>
+                  <button type="button" class="info-dot" @mouseenter="openTip('disc_side')" @click.stop="toggleTip('disc_side')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                   <span v-if="activeTip === 'disc_side'" class="info-tip-pop">{{ t('disciplinePromptTip') }}</span>
                 </span>
               </div>
@@ -295,7 +295,7 @@
                       tabindex="0"
                       @mouseenter="openTip('preset_rail_' + p.id)"
                       @click.stop="toggleTip('preset_rail_' + p.id)"
-                    >?</span>
+                    ><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></span>
                   </button>
                   <span v-if="activeTip === 'preset_rail_' + p.id" class="info-tip-pop">{{ presetTip(p) }}</span>
                 </span>
@@ -351,7 +351,7 @@
                 <div class="mini-sub-title with-tip-row" style="margin-top:8px;">
                 <span>{{ t('disciplinePrompt') }}</span>
                 <span class="info-tip-wrap" @mouseleave="closeTip('disc_rail')">
-                  <button type="button" class="info-dot" @mouseenter="openTip('disc_rail')" @click.stop="toggleTip('disc_rail')">?</button>
+                  <button type="button" class="info-dot" @mouseenter="openTip('disc_rail')" @click.stop="toggleTip('disc_rail')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                   <span v-if="activeTip === 'disc_rail'" class="info-tip-pop">{{ t('disciplinePromptTip') }}</span>
                 </span>
               </div>
@@ -554,7 +554,7 @@
               tabindex="0"
               @mouseenter="openTip('sort_' + m.value)"
               @click.stop="toggleTip('sort_' + m.value)"
-            >?</span>
+            ><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></span>
           </button>
           <span v-if="activeTip === 'sort_' + m.value" class="info-tip-pop">{{ m.tip }}</span>
         </span>
@@ -1102,7 +1102,7 @@
                 <strong class="kpi-val kpi-val-lg">{{ detailCourse.weightedTotal ?? t('pendingConfig') }}</strong>
               </div>
               <span class="info-tip-wrap kpi-tip-right">
-                <button type="button" class="info-dot" @mouseenter="openTip('kpi_weighted')" @click.stop="toggleTip('kpi_weighted')">?</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_weighted')" @click.stop="toggleTip('kpi_weighted')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                 <span v-if="activeTip === 'kpi_weighted'" class="info-tip-pop kpi-pop">{{ buildWeightedExplain(detailCourse) }}</span>
               </span>
             </div>
@@ -1113,7 +1113,7 @@
                 <strong class="kpi-val kpi-val-lg">{{ detailCourse.median ?? '-' }} / {{ detailCourse.lowerQuartile ?? '-' }}</strong>
               </div>
               <span class="info-tip-wrap kpi-tip-right">
-                <button type="button" class="info-dot" @mouseenter="openTip('kpi_medlq')" @click.stop="toggleTip('kpi_medlq')">?</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_medlq')" @click.stop="toggleTip('kpi_medlq')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                 <span v-if="activeTip === 'kpi_medlq'" class="info-tip-pop kpi-pop">{{ buildGapFormulaZh(detailCourse) }}</span>
               </span>
             </div>
@@ -1124,7 +1124,7 @@
                 <strong class="kpi-val kpi-val-lg">{{ detailCourse.selectivityPct != null ? Math.round(detailCourse.selectivityPct) + '%' : '-' }}</strong>
               </div>
               <span class="info-tip-wrap kpi-tip-right">
-                <button type="button" class="info-dot" @mouseenter="openTip('kpi_sel')" @click.stop="toggleTip('kpi_sel')">?</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_sel')" @click.stop="toggleTip('kpi_sel')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                 <span v-if="activeTip === 'kpi_sel'" class="info-tip-pop kpi-pop">{{ buildSelectivityFormulaZh(detailCourse) }}</span>
               </span>
             </div>
@@ -1135,7 +1135,7 @@
                 <strong class="kpi-val kpi-val-lg">{{ detailCourse.compositeRankScore ?? '-' }}</strong>
               </div>
               <span class="info-tip-wrap kpi-tip-right">
-                <button type="button" class="info-dot" @mouseenter="openTip('kpi_match')" @click.stop="toggleTip('kpi_match')">?</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_match')" @click.stop="toggleTip('kpi_match')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                 <span v-if="activeTip === 'kpi_match'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildMatchFormulaZh(detailCourse) }}</span>
               </span>
             </div>
@@ -1146,7 +1146,7 @@
                 <strong class="kpi-val kpi-val-lg">{{ detailCourse.personalityFitPct != null ? Math.round(detailCourse.personalityFitPct) + '%' : '-' }}</strong>
               </div>
               <span class="info-tip-wrap kpi-tip-right">
-                <button type="button" class="info-dot" @mouseenter="openTip('kpi_pers')" @click.stop="toggleTip('kpi_pers')">?</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('kpi_pers')" @click.stop="toggleTip('kpi_pers')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                 <span v-if="activeTip === 'kpi_pers'" class="info-tip-pop kpi-pop kpi-pop-right">{{ buildPersonalityExplain(detailCourse) }}</span>
               </span>
             </div>
@@ -1156,7 +1156,7 @@
             <div class="formula-title with-tip-row" @mouseleave="closeTip('formula_rule')">
               <span>{{ t('formulaRuleLabel') }}：{{ lz(detailCourse.calculationMethodName) }}</span>
               <span class="info-tip-wrap">
-                <button type="button" class="info-dot" @mouseenter="openTip('formula_rule')" @click.stop="toggleTip('formula_rule')">?</button>
+                <button type="button" class="info-dot" @mouseenter="openTip('formula_rule')" @click.stop="toggleTip('formula_rule')"><svg class="info-icon-svg" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7.2" x2="8" y2="11.2"/><circle cx="8" cy="4.8" r="0.6" fill="currentColor" stroke="none"/></svg></button>
                 <span v-if="activeTip === 'formula_rule'" class="info-tip-pop kpi-pop">{{ t('formulaOrderNote') }}</span>
               </span>
             </div>
@@ -5193,6 +5193,44 @@ input[type="checkbox"]:focus-visible {
   color: #263d4f;
   white-space: pre-line;
   word-break: break-word;
+}
+
+/* v9: 移除提示按钮外框，改为 11px 极简矢量信息图标 */
+.info-dot {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: rgba(36, 132, 181, 0.62) !important;
+  opacity: 0.85;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.info-dot:hover {
+  opacity: 1;
+  background: transparent !important;
+  border: none !important;
+  color: #1f7fb0 !important;
+  transform: scale(1.12);
+}
+.info-icon-svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+.preset-pill.active .info-dot,
+.mode-pill.active .info-dot {
+  border: none !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+.preset-pill.active .info-dot:hover,
+.mode-pill.active .info-dot:hover {
+  color: #ffffff !important;
 }
 </style>
 
