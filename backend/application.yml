@@ -6,6 +6,12 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3306/rightpick_jupas?useSSL=false&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:123456}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      max-lifetime: 240000
+      idle-timeout: 180000
+      keepalive-time: 120000
   jpa:
     hibernate:
       ddl-auto: none
